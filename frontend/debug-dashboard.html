@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .nav-item { padding: 10px 20px; margin: 5px; background: #f0f0f0; cursor: pointer; border-radius: 5px; display: inline-block; }
+        .nav-item.active { background: #007bff; color: white; }
+        .page-content { display: none; margin-top: 20px; padding: 20px; border: 1px solid #ddd; }
+        .page-content.active { display: block; }
+    </style>
+</head>
+<body>
+    <h1>Debug Dashboard</h1>
+    
+    <nav>
+        <div class="nav-item active" onclick="showPage('overview', this)">Overview</div>
+        <div class="nav-item" onclick="showPage('activities', this)">Activities</div>
+        <div class="nav-item" onclick="showPage('test', this)">Test</div>
+    </nav>
+
+    <div id="overview-page" class="page-content active">
+        <h2>Overview Page</h2>
+        <p>This is the overview page.</p>
+        <button onclick="testAPI()">Test API Call</button>
+        <div id="api-result"></div>
+    </div>
+
+    <div id="activities-page" class="page-content">
+        <h2>Activities Page</h2>
+        <p>This is the activities page.</p>
+        <button onclick="loadActivities()">Load Activities</button>
+        <div id="activities-result"></div>
+    </div>
+
+    <div id="test-page" class="page-content">
+        <h2>Test Page</h2>
+        <p>This is a test page to verify navigation works.</p>
+        <button onclick="alert('Test button clicked!')">Test Button</button>
+    </div>
+
+    <script>
+        console.log('Debug dashboard script loaded');
+        
+        function showPage(pageId, clickedElement) {
+            console.log('showPage called with:', pageId);
+            
+            try {
+                // Update navigation
+                document.querySelectorAll('.nav-item').forEach(item => {
+                    item.classList.remove('active');
+                });
+                
+                if (clickedElement) {
+                    clickedElement.classList.add('active');
+                }
+                
+                // Update content
+                document.querySelectorAll('.page-content').forEach(page => {
+                    page.classList.remove('active');
+                });
+                
+                const targetPage = document.getElementById(pageId + '-page');
+                if (targetPage) {
+                    targetPage.classList.add('active');
+                    console.log('Successfully switched to page:', pageId);
+                } else {
+                    console.error('Page not found:', pageId + '-page');
+                }
+                
+            } catch (error) {
+                console.error('Error in showPage:', error);
+            }
+        }
+        
+        async function testAPI() {
+            console.log('Testing API call...');
+            try {
+                const response = await fetch('/health');
+                const data = await response.json();
+                document.getElementById('api-result').innerHTML = `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+                console.log('API test successful:', data);
+            } catch (error) {
+                console.error('API test failed:', error);
+                document.getElementById('api-result').innerHTML = `<p style="color: red;">API Error: ${error.message}</p>`;
+            }
+        }
+        
+        async function loadActivities() {
+            console.log('Loading activities...');
+            try {
+                const response = await fetch('/api/activities?limit=5');
+                const data = await response.json();
+                document.getElementById('activities-result').innerHTML = `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+                console.log('Activities loaded:', data);
+            } catch (error) {
+                console.error('Failed to load activities:', error);
+                document.getElementById('activities-result').innerHTML = `<p style="color: red;">Error: ${error.message}</p>`;
+            }
+        }
+        
+        // Test on load
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM loaded, testing functionality...');
+            
+            // Test basic navigation
+            setTimeout(() => {
+                console.log('Auto-testing navigation...');
+                showPage('activities');
+                setTimeout(() => showPage('overview'), 1000);
+            }, 2000);
+        });
+    </script>
+</body>
+</html>

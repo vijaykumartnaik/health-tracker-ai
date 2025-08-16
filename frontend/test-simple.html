@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simple Test</title>
+</head>
+<body>
+    <h1>Test Page</h1>
+    <p>If you can see this, the basic HTML is working.</p>
+    <button onclick="alert('JavaScript is working!')">Test JavaScript</button>
+    
+    <script>
+        console.log('Script loaded successfully');
+        
+        function testFunction() {
+            console.log('Test function called');
+            return true;
+        }
+        
+        // Test on load
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM loaded');
+            testFunction();
+        });
+    </script>
+</body>
+</html>

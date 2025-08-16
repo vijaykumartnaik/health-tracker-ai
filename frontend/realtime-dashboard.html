@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-time Health Advisor</title>
+    <style>
+        body { font-family: 'Courier New', monospace; margin: 20px; background: #1a1a1a; color: #00ff00; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header { text-align: center; margin-bottom: 30px; }
+        .status { padding: 10px; margin: 10px 0; border-radius: 5px; border: 1px solid; }
+        .success { background: #0d4720; border-color: #28a745; color: #28a745; }
+        .error { background: #4d1a1a; border-color: #dc3545; color: #dc3545; }
+        .warning { background: #4d3a00; border-color: #ffc107; color: #ffc107; }
+        .info { background: #0d3a4d; border-color: #17a2b8; color: #17a2b8; }
+        .running { background: #1a1a4d; border-color: #007bff; color: #007bff; }
+        
+        .form-section { background: #2a2a2a; padding: 20px; border-radius: 10px; margin: 20px 0; }
+        .form-group { margin: 15px 0; }
+        label { display: block; margin-bottom: 5px; color: #ffffff; font-weight: bold; }
+        input, select { padding: 10px; margin: 5px; border: 1px solid #555; border-radius: 5px; background: #333; color: #fff; }
+        button { padding: 12px 24px; margin: 10px 5px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-warning { background: #ffc107; color: black; }
+        
+        .progress-container { background: #2a2a2a; padding: 20px; border-radius: 10px; margin: 20px 0; }
+        .progress { width: 100%; height: 30px; background: #444; border-radius: 15px; overflow: hidden; }
+        .progress-bar { height: 100%; background: linear-gradient(90deg, #007bff, #00ff00); transition: width 0.5s; text-align: center; line-height: 30px; color: white; font-weight: bold; }
+        
+        .live-log { 
+            background: #000; 
+            color: #00ff00; 
+            padding: 15px; 
+            border-radius: 10px; 
+            margin: 20px 0; 
+            max-height: 400px; 
+            overflow-y: auto; 
+            font-family: 'Courier New', monospace; 
+            border: 1px solid #00ff00;
+            white-space: pre-wrap;
+        }
+        
+        .log-entry { margin: 2px 0; }
+        .log-stdout { color: #87ceeb; }
+        .log-stderr { color: #ff6b6b; }
+        .log-error { color: #ff4444; font-weight: bold; }
+        .log-success { color: #44ff44; font-weight: bold; }
+        .log-warning { color: #ffaa44; }
+        
+        .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin: 20px 0; }
+        .metric { background: #2a2a2a; padding: 15px; border-radius: 10px; text-align: center; border: 1px solid #555; }
+        .metric-value { font-size: 2em; font-weight: bold; color: #00ff00; }
+        .metric-label { color: #aaa; margin-top: 5px; }
+        
+        .controls { background: #2a2a2a; padding: 20px; border-radius: 10px; margin: 20px 0; }
+        
+        .blink { animation: blink 1s infinite; }
+        @keyframes blink { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0.3; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏥 Real-time Health Advisor</h1>
+            <p>Live monitoring with detailed process tracking</p>
+        </div>
+        
+        <div id="connection-status" class="status info">🔄 Connecting to real-time backend...</div>
+        
+        <div class="form-section">
+            <h2>🔄 Garmin Data Sync</h2>
+            
+            <div class="form-group">
+                <label for="username">Garmin Username:</label>
+                <input type="text" id="username" placeholder="your.email@example.com">
+            </div>
+            
+            <div class="form-group">
+                <label for="password">Garmin Password:</label>
+                <input type="password" id="password" placeholder="••••••••">
+            </div>
+            
+            <div class="form-group">
+                <label for="sync-mode">Sync Mode:</label>
+                <select id="sync-mode" onchange="toggleDateRange()">
+                    <option value="incremental">Quick Test (Yesterday)</option>
+                    <option value="range">Custom Date Range</option>
+                </select>
+            </div>
+            
+            <div id="date-range" style="display: none;">
+                <div class="form-group">
+                    <label for="from-date">From Date:</label>
+                    <input type="date" id="from-date">
+                </div>
+                <div class="form-group">
+                    <label for="to-date">To Date:</label>
+                    <input type="date" id="to-date">
+                </div>
+            </div>
+            
+            <button class="btn-success" onclick="startRealTimeSync()" id="start-btn">🚀 Start Real-time Sync</button>
+            <button class="btn-danger" onclick="killSync()" id="kill-btn" style="display: none;">🔪 Kill Sync</button>
+            <button class="btn-warning" onclick="testCredentials()">🔐 Test Credentials</button>
+        </div>
+        
+        <div id="sync-progress" class="progress-container" style="display: none;">
+            <h3 id="sync-title">🔄 Sync Progress</h3>
+            
+            <div class="metrics">
+                <div class="metric">
+                    <div class="metric-value" id="progress-percent">0%</div>
+                    <div class="metric-label">Progress</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="process-pid">-</div>
+                    <div class="metric-label">Process PID</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="stdout-lines">0</div>
+                    <div class="metric-label">STDOUT Lines</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="stderr-lines">0</div>
+                    <div class="metric-label">STDERR Lines</div>
+                </div>
+            </div>
+            
+            <div class="progress">
+                <div class="progress-bar" id="progress-bar" style="width: 0%">0%</div>
+            </div>
+            
+            <div id="current-message" class="status running blink">Starting...</div>
+            
+            <h4>📋 Live Process Log:</h4>
+            <div id="live-log" class="live-log">Waiting for process to start...</div>
+            
+            <div class="controls">
+                <button class="btn-primary" onclick="scrollLogToBottom()">⬇️ Scroll to Bottom</button>
+                <button class="btn-primary" onclick="copyLog()">📋 Copy Log</button>
+                <button class="btn-warning" onclick="clearLog()">🗑️ Clear Log</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE = 'http://localhost:8002';
+        let currentJobId = null;
+        let monitoring = false;
+        
+        async function checkConnection() {
+            const statusEl = document.getElementById('connection-status');
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+                statusEl.innerHTML = `✅ Real-time Backend Connected (${data.message})`;
+                statusEl.className = 'status success';
+            } catch (error) {
+                statusEl.innerHTML = `❌ Backend Disconnected: ${error.message}`;
+                statusEl.className = 'status error';
+            }
+        }
+        
+        function toggleDateRange() {
+            const mode = document.getElementById('sync-mode').value;
+            const dateRange = document.getElementById('date-range');
+            dateRange.style.display = mode === 'range' ? 'block' : 'none';
+            
+            if (mode === 'range') {
+                const today = new Date().toISOString().split('T')[0];
+                const yesterday = new Date(Date.now() - 24*60*60*1000).toISOString().split('T')[0];
+                document.getElementById('from-date').value = yesterday;
+                document.getElementById('to-date').value = today;
+            }
+        }
+        
+        async function startRealTimeSync() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const mode = document.getElementById('sync-mode').value;
+            
+            if (!username || !password) {
+                alert('Please enter Garmin credentials');
+                return;
+            }
+            
+            const syncData = { username, password, mode };
+            
+            if (mode === 'range') {
+                syncData.from_date = document.getElementById('from-date').value;
+                syncData.to_date = document.getElementById('to-date').value;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/sync/garmin`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(syncData)
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Sync failed: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                currentJobId = result.job_id;
+                
+                // Show progress section
+                document.getElementById('sync-progress').style.display = 'block';
+                document.getElementById('start-btn').style.display = 'none';
+                document.getElementById('kill-btn').style.display = 'inline-block';
+                
+                // Start real-time monitoring
+                monitoring = true;
+                monitorRealTimeSync(currentJobId);
+                
+            } catch (error) {
+                alert(`Sync error: ${error.message}`);
+            }
+        }
+        
+        async function monitorRealTimeSync(jobId) {
+            const progressBar = document.getElementById('progress-bar');
+            const progressPercent = document.getElementById('progress-percent');
+            const messageEl = document.getElementById('current-message');
+            const logEl = document.getElementById('live-log');
+            const pidEl = document.getElementById('process-pid');
+            const stdoutEl = document.getElementById('stdout-lines');
+            const stderrEl = document.getElementById('stderr-lines');
+            
+            let lastLogLength = 0;
+            
+            while (monitoring) {
+                try {
+                    const response = await fetch(`${API_BASE}/api/sync/garmin/status/${jobId}`);
+                    const status = await response.json();
+                    
+                    // Update progress
+                    progressBar.style.width = status.progress + '%';
+                    progressBar.textContent = status.progress + '%';
+                    progressPercent.textContent = status.progress + '%';
+                    
+                    // Update message
+                    messageEl.textContent = status.message;
+                    messageEl.className = `status ${status.status}`;
+                    
+                    // Update metrics
+                    pidEl.textContent = status.process_pid || '-';
+                    stdoutEl.textContent = status.script_stdout_lines || 0;
+                    stderrEl.textContent = status.script_stderr_lines || 0;
+                    
+                    // Update live log with syntax highlighting
+                    if (status.live_log && status.live_log.length > lastLogLength) {
+                        const newLogs = status.live_log.slice(lastLogLength);
+                        newLogs.forEach(log => {
+                            const logDiv = document.createElement('div');
+                            logDiv.className = 'log-entry';
+                            
+                            if (log.includes('STDOUT:')) {
+                                logDiv.className += ' log-stdout';
+                            } else if (log.includes('STDERR:')) {
+                                logDiv.className += ' log-stderr';
+                            } else if (log.includes('❌') || log.includes('FAILED') || log.includes('ERROR')) {
+                                logDiv.className += ' log-error';
+                            } else if (log.includes('✅') || log.includes('COMPLETED') || log.includes('SUCCESS')) {
+                                logDiv.className += ' log-success';
+                            } else if (log.includes('⚠️') || log.includes('WARNING')) {
+                                logDiv.className += ' log-warning';
+                            }
+                            
+                            logDiv.textContent = log;
+                            logEl.appendChild(logDiv);
+                        });
+                        
+                        lastLogLength = status.live_log.length;
+                        logEl.scrollTop = logEl.scrollHeight;
+                    }
+                    
+                    // Check for completion
+                    if (status.status === 'completed') {
+                        messageEl.innerHTML = `✅ ${status.message}`;
+                        messageEl.className = 'status success';
+                        messageEl.classList.remove('blink');
+                        monitoring = false;
+                        resetUI();
+                        return;
+                    }
+                    
+                    if (status.status === 'failed' || status.status === 'killed') {
+                        messageEl.innerHTML = `❌ ${status.message}`;
+                        messageEl.className = 'status error';
+                        messageEl.classList.remove('blink');
+                        monitoring = false;
+                        resetUI();
+                        return;
+                    }
+                    
+                    await new Promise(resolve => setTimeout(resolve, 2000)); // Check every 2 seconds
+                    
+                } catch (error) {
+                    logEl.innerHTML += `\\n[ERROR] Connection lost: ${error.message}`;
+                    messageEl.textContent = `Connection error: ${error.message}`;
+                    messageEl.className = 'status error';
+                    monitoring = false;
+                    resetUI();
+                    return;
+                }
+            }
+        }
+        
+        async function killSync() {
+            if (!currentJobId) return;
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/sync/garmin/kill/${currentJobId}`);
+                const result = await response.json();
+                alert(result.message || result.error);
+                monitoring = false;
+                resetUI();
+            } catch (error) {
+                alert(`Failed to kill sync: ${error.message}`);
+            }
+        }
+        
+        function resetUI() {
+            document.getElementById('start-btn').style.display = 'inline-block';
+            document.getElementById('kill-btn').style.display = 'none';
+            currentJobId = null;
+        }
+        
+        function scrollLogToBottom() {
+            const logEl = document.getElementById('live-log');
+            logEl.scrollTop = logEl.scrollHeight;
+        }
+        
+        function copyLog() {
+            const logEl = document.getElementById('live-log');
+            navigator.clipboard.writeText(logEl.textContent).then(() => {
+                alert('Log copied to clipboard!');
+            });
+        }
+        
+        function clearLog() {
+            const logEl = document.getElementById('live-log');
+            logEl.innerHTML = 'Log cleared...';
+        }
+        
+        function testCredentials() {
+            alert('Credential testing feature coming soon!');
+        }
+        
+        // Initialize
+        checkConnection();
+        setInterval(checkConnection, 30000);
+        toggleDateRange();
+    </script>
+</body>
+</html>

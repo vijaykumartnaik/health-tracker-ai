@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced Local Health Advisor</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .status { padding: 10px; margin: 10px 0; border-radius: 5px; }
+        .success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+        .error { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+        .warning { background: #fff3cd; border: 1px solid #ffeaa7; color: #856404; }
+        .info { background: #d1ecf1; border: 1px solid #bee5eb; color: #0c5460; }
+        button { padding: 10px 20px; margin: 5px; border: none; border-radius: 5px; cursor: pointer; }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-danger { background: #dc3545; color: white; }
+        input, select { padding: 8px; margin: 5px; border: 1px solid #ccc; border-radius: 4px; }
+        .form-group { margin: 10px 0; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .progress { width: 100%; height: 20px; background: #f0f0f0; border-radius: 10px; overflow: hidden; }
+        .progress-bar { height: 100%; background: #007bff; transition: width 0.3s; }
+        #sync-details { background: #f8f9fa; padding: 10px; border-radius: 5px; margin: 10px 0; max-height: 200px; overflow-y: auto; }
+    </style>
+</head>
+<body>
+    <h1>🏥 Enhanced Local Health Advisor</h1>
+    
+    <div id="connection-status" class="status info">Checking connection...</div>
+    
+    <div id="data-status" class="status info">Loading data status...</div>
+    
+    <h2>🔄 Garmin Data Sync</h2>
+    
+    <div class="form-group">
+        <label for="username">Garmin Username:</label>
+        <input type="text" id="username" placeholder="your.email@example.com">
+    </div>
+    
+    <div class="form-group">
+        <label for="password">Garmin Password:</label>
+        <input type="password" id="password" placeholder="••••••••">
+    </div>
+    
+    <div class="form-group">
+        <label for="sync-mode">Sync Mode:</label>
+        <select id="sync-mode">
+            <option value="incremental">Incremental (last 3 days)</option>
+            <option value="range">Custom Date Range</option>
+        </select>
+    </div>
+    
+    <div id="date-range" style="display: none;">
+        <div class="form-group">
+            <label for="from-date">From Date:</label>
+            <input type="date" id="from-date">
+        </div>
+        <div class="form-group">
+            <label for="to-date">To Date:</label>
+            <input type="date" id="to-date">
+        </div>
+    </div>
+    
+    <button class="btn-success" onclick="startSync()">Start Enhanced Sync</button>
+    <button class="btn-danger" onclick="testError()">Test Error Handling</button>
+    
+    <div id="sync-progress" style="display: none;">
+        <h3>Sync Progress</h3>
+        <div class="progress">
+            <div class="progress-bar" id="progress-bar" style="width: 0%"></div>
+        </div>
+        <p id="sync-message">Starting sync...</p>
+        <div id="sync-details"></div>
+    </div>
+    
+    <h2>📄 Test PDF Upload</h2>
+    <input type="file" id="pdf-file" accept=".pdf">
+    <button class="btn-primary" onclick="uploadPDF()">Upload PDF</button>
+    
+    <script>
+        const API_BASE = 'http://localhost:8001';
+        let currentJobId = null;
+        
+        async function checkConnection() {
+            const statusEl = document.getElementById('connection-status');
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+                statusEl.innerHTML = `✅ Enhanced Backend Connected (v${data.version})`;
+                statusEl.className = 'status success';
+                
+                await loadDataStatus();
+            } catch (error) {
+                statusEl.innerHTML = `❌ Backend Disconnected: ${error.message}`;
+                statusEl.className = 'status error';
+            }
+        }
+        
+        async function loadDataStatus() {
+            const statusEl = document.getElementById('data-status');
+            try {
+                const response = await fetch(`${API_BASE}/api/data/status`);
+                const data = await response.json();
+                
+                statusEl.innerHTML = `
+                    📊 Data Status:<br>
+                    • Activities: ${data.activities_count} (${data.activities_date_range})<br>
+                    • Sleep: ${data.sleep_records_count} (${data.sleep_date_range})<br>
+                    • Biomarkers: ${data.reports_count}<br>
+                    • Data Types: ${data.total_data_types} (${data.available_data_types.join(', ')})<br>
+                    • Garmin Script: ${data.garmin_script_status}
+                `;
+                statusEl.className = 'status info';
+            } catch (error) {
+                statusEl.innerHTML = `❌ Failed to load data status: ${error.message}`;
+                statusEl.className = 'status error';
+            }
+        }
+        
+        function toggleDateRange() {
+            const mode = document.getElementById('sync-mode').value;
+            const dateRange = document.getElementById('date-range');
+            dateRange.style.display = mode === 'range' ? 'block' : 'none';
+            
+            if (mode === 'range') {
+                const today = new Date().toISOString().split('T')[0];
+                const yesterday = new Date(Date.now() - 24*60*60*1000).toISOString().split('T')[0];
+                document.getElementById('from-date').value = yesterday;
+                document.getElementById('to-date').value = today;
+            }
+        }
+        
+        async function startSync() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const mode = document.getElementById('sync-mode').value;
+            
+            if (!username || !password) {
+                alert('Please enter Garmin credentials');
+                return;
+            }
+            
+            const syncData = { username, password, mode };
+            
+            if (mode === 'range') {
+                syncData.from_date = document.getElementById('from-date').value;
+                syncData.to_date = document.getElementById('to-date').value;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/sync/garmin`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(syncData)
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Sync failed: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                currentJobId = result.job_id;
+                
+                document.getElementById('sync-progress').style.display = 'block';
+                monitorSync(currentJobId);
+                
+            } catch (error) {
+                alert(`Sync error: ${error.message}`);
+            }
+        }
+        
+        async function monitorSync(jobId) {
+            const progressBar = document.getElementById('progress-bar');
+            const messageEl = document.getElementById('sync-message');
+            const detailsEl = document.getElementById('sync-details');
+            
+            let attempts = 0;
+            const maxAttempts = 120; // 10 minutes
+            
+            while (attempts < maxAttempts) {
+                try {
+                    const response = await fetch(`${API_BASE}/api/sync/garmin/status/${jobId}`);
+                    const status = await response.json();
+                    
+                    progressBar.style.width = status.progress + '%';
+                    messageEl.textContent = status.message;
+                    
+                    if (status.detailed_progress && status.detailed_progress.length > 0) {
+                        detailsEl.innerHTML = status.detailed_progress.map(log => `<div>${log}</div>`).join('');
+                        detailsEl.scrollTop = detailsEl.scrollHeight;
+                    }
+                    
+                    if (status.status === 'completed') {
+                        messageEl.innerHTML = `
+                            ✅ Sync Completed!<br>
+                            Activities: ${status.activities_imported}<br>
+                            Sleep Records: ${status.sleep_records_imported}<br>
+                            Other Data: ${status.garmin_data_imported || 0}
+                        `;
+                        await loadDataStatus();
+                        return;
+                    }
+                    
+                    if (status.status === 'failed') {
+                        messageEl.innerHTML = `❌ Sync Failed: ${status.error_message}`;
+                        if (status.detailed_progress) {
+                            detailsEl.innerHTML = status.detailed_progress.map(log => `<div>${log}</div>`).join('');
+                        }
+                        return;
+                    }
+                    
+                    await new Promise(resolve => setTimeout(resolve, 5000));
+                    attempts++;
+                    
+                } catch (error) {
+                    messageEl.textContent = `Connection error: ${error.message}`;
+                    return;
+                }
+            }
+            
+            messageEl.textContent = '⏰ Sync timeout - check manually';
+        }
+        
+        async function uploadPDF() {
+            const fileInput = document.getElementById('pdf-file');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                alert('Please select a PDF file');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/upload/pdf`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    alert(`PDF processed successfully! Extracted ${result.biomarkers_extracted} biomarkers`);
+                    await loadDataStatus();
+                } else {
+                    alert(`PDF processing failed: ${result.message}`);
+                }
+                
+            } catch (error) {
+                alert(`Upload error: ${error.message}`);
+            }
+        }
+        
+        function testError() {
+            // Test error display
+            const error = new Error('This is a test error to demonstrate error handling');
+            console.error('Test error:', error);
+            alert('Check console for test error');
+        }
+        
+        // Event listeners
+        document.getElementById('sync-mode').addEventListener('change', toggleDateRange);
+        
+        // Initialize
+        checkConnection();
+        setInterval(checkConnection, 30000);
+        toggleDateRange();
+    </script>
+</body>
+</html>

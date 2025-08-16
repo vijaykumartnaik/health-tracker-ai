@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Local Health Advisor</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .container {
+        background: white;
+        padding: 2rem;
+        border-radius: 12px;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        max-width: 600px;
+        text-align: center;
+      }
+      .header {
+        font-size: 2.5rem;
+        margin-bottom: 1rem;
+        color: #333;
+      }
+      .status {
+        padding: 1rem;
+        border-radius: 8px;
+        margin: 1rem 0;
+        font-weight: 500;
+      }
+      .status.connected {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+      }
+      .status.disconnected {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+      }
+      .next-steps {
+        text-align: left;
+        background: #f8f9fa;
+        padding: 1.5rem;
+        border-radius: 8px;
+        margin-top: 1.5rem;
+      }
+      .next-steps ol {
+        margin: 0;
+        padding-left: 1.5rem;
+      }
+      .next-steps li {
+        margin: 0.5rem 0;
+      }
+      .loading {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #3498db;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+      }
+      @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">🏥 Local Health Advisor</div>
+      <div id="status" class="status disconnected">
+        <span class="loading"></span> Connecting to backend...
+      </div>
+      <p>Your private, local-first wellness dashboard with AI insights.</p>
+      
+      <div class="next-steps">
+        <h3>🚀 Next Steps:</h3>
+        <ol>
+          <li>Ensure backend is running (should be automatic)</li>
+          <li>Set up your profile in Settings</li>
+          <li>Copy your Garmin script to <code>backend/garmin_dump_all_n1.py</code></li>
+          <li>Sync your Garmin data</li>
+          <li>Upload lab report PDFs</li>
+          <li>Ask your AI health advisor questions!</li>
+        </ol>
+      </div>
+      
+      <div style="margin-top: 2rem; color: #666; font-size: 0.9rem;">
+        <p><strong>🔒 Privacy First:</strong> All data stays on your Mac. No cloud, no tracking.</p>
+        <p><strong>🤖 AI Powered:</strong> Local LLM analysis with Ollama</p>
+      </div>
+    </div>
+
+    <script>
+      // Check backend connection
+      async function checkBackend() {
+        const statusEl = document.getElementById('status');
+        try {
+          const response = await fetch('http://localhost:8000/health');
+          const data = await response.json();
+          statusEl.className = 'status connected';
+          statusEl.innerHTML = '✅ Backend connected! Ready to use.';
+        } catch (error) {
+          statusEl.className = 'status disconnected';
+          statusEl.innerHTML = '❌ Backend not available. Please start the backend server.';
+        }
+      }
+
+      // Check connection on load and every 5 seconds
+      checkBackend();
+      setInterval(checkBackend, 5000);
+    </script>
+  </body>
+</html>

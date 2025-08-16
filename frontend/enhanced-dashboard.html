@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Local Health Advisor - Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f8fafc;
+            color: #1e293b;
+        }
+        
+        .header {
+            background: white;
+            padding: 1rem 2rem;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #3b82f6;
+        }
+        
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: #dcfce7;
+            color: #166534;
+            border-radius: 6px;
+            font-size: 0.875rem;
+        }
+        
+        .main {
+            padding: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border: 1px solid #e2e8f0;
+        }
+        
+        .card h3 {
+            margin-bottom: 1rem;
+            color: #1e293b;
+            font-size: 1.125rem;
+        }
+        
+        .health-score {
+            text-align: center;
+            padding: 2rem;
+        }
+        
+        .score-ring {
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 1rem;
+            position: relative;
+            border-radius: 50%;
+            background: conic-gradient(#3b82f6 0% 78%, #e2e8f0 78% 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .score-ring::before {
+            content: '';
+            width: 80px;
+            height: 80px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+        }
+        
+        .score-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #3b82f6;
+            z-index: 1;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+        
+        .metric {
+            text-align: center;
+            padding: 1rem;
+            background: #f8fafc;
+            border-radius: 8px;
+        }
+        
+        .metric-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #1e293b;
+        }
+        
+        .metric-label {
+            font-size: 0.875rem;
+            color: #64748b;
+            margin-top: 0.25rem;
+        }
+        
+        .metric-trend {
+            font-size: 0.75rem;
+            margin-top: 0.25rem;
+        }
+        
+        .trend-up { color: #059669; }
+        .trend-down { color: #dc2626; }
+        .trend-stable { color: #64748b; }
+        
+        .chat-container {
+            background: white;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            height: 400px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chat-header {
+            padding: 1rem;
+            border-bottom: 1px solid #e2e8f0;
+            font-weight: 600;
+        }
+        
+        .chat-messages {
+            flex: 1;
+            padding: 1rem;
+            overflow-y: auto;
+        }
+        
+        .chat-input {
+            padding: 1rem;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .chat-input input {
+            flex: 1;
+            padding: 0.75rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            outline: none;
+        }
+        
+        .chat-input button {
+            padding: 0.75rem 1.5rem;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        
+        .message {
+            margin-bottom: 1rem;
+            padding: 0.75rem;
+            border-radius: 8px;
+        }
+        
+        .message.user {
+            background: #dbeafe;
+            margin-left: 2rem;
+        }
+        
+        .message.ai {
+            background: #f1f5f9;
+            margin-right: 2rem;
+        }
+        
+        .insights-list {
+            space-y: 1rem;
+        }
+        
+        .insight-item {
+            padding: 1rem;
+            background: #f8fafc;
+            border-radius: 8px;
+            border-left: 4px solid #3b82f6;
+            margin-bottom: 1rem;
+        }
+        
+        .insight-title {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+        
+        .insight-text {
+            color: #64748b;
+            font-size: 0.875rem;
+        }
+        
+        .tabs {
+            display: flex;
+            background: white;
+            border-radius: 8px;
+            padding: 0.25rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 0.75rem;
+            text-align: center;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .tab.active {
+            background: #3b82f6;
+            color: white;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: #374151;
+        }
+        
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            outline: none;
+            font-size: 0.875rem;
+        }
+        
+        .form-group input[type="password"] {
+            font-family: monospace;
+        }
+        
+        .form-group input:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary {
+            background: #3b82f6;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #2563eb;
+        }
+        
+        .btn-success {
+            background: #059669;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #047857;
+        }
+        
+        .data-status {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .data-status h4 {
+            margin-bottom: 0.5rem;
+            color: #1e293b;
+        }
+        
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        .status-item:last-child {
+            border-bottom: none;
+        }
+        
+        .status-value {
+            font-weight: 500;
+            color: #059669;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+        }
+        
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        .sync-progress {
+            display: none;
+            text-align: center;
+            padding: 1rem;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 1rem 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: #3b82f6;
+            transition: width 0.3s ease;
+        }
+        
+        .live-log {
+            background: #000;
+            color: #00ff00;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            border: 1px solid #00ff00;
+            white-space: pre-wrap;
+            text-align: left;
+        }
+        
+        .log-entry { margin: 2px 0; }
+        .log-stdout { color: #87ceeb; }
+        .log-stderr { color: #ff6b6b; }
+        .log-error { color: #ff4444; font-weight: bold; }
+        .log-success { color: #44ff44; font-weight: bold; }
+        .log-warning { color: #ffaa44; }
+        
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .metric {
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .metric-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #3b82f6;
+        }
+        
+        .metric-label {
+            color: #64748b;
+            margin-top: 5px;
+            font-size: 0.875rem;
+        }
+        
+        .controls {
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .controls button {
+            margin: 5px;
+        }
+        
+        .blink {
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.3; }
+        }
+        
+        .warning-box {
+            background: #fef3c7;
+            border: 1px solid #f59e0b;
+            border-radius: 6px;
+            padding: 1rem;
+            margin: 1rem 0;
+        }
+        
+        .error-box {
+            background: #fee2e2;
+            border: 1px solid #ef4444;
+            border-radius: 6px;
+            padding: 1rem;
+            margin: 1rem 0;
+            color: #991b1b;
+        }
+        
+        .success-box {
+            background: #dcfce7;
+            border: 1px solid #22c55e;
+            border-radius: 6px;
+            padding: 1rem;
+            margin: 1rem 0;
+            color: #166534;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">🏥 Local Health Advisor</div>
+        <div class="status">
+            <span id="connection-status">🔄 Checking connection...</span>
+        </div>
+    </div>
+    
+    <div class="main">
+        <!-- Health Score and Quick Metrics -->
+        <div class="grid">
+            <div class="card health-score">
+                <h3>Health Score</h3>
+                <div class="score-ring">
+                    <div class="score-number" id="health-score">--</div>
+                </div>
+                <p style="color: #64748b; margin-top: 1rem;" id="health-status">Sync data to calculate</p>
+                <div style="font-size: 0.875rem; color: #64748b; margin-top: 0.5rem;" id="health-breakdown">
+                    Import data to see breakdown
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3>Today's Focus Metrics</h3>
+                <div class="metrics-grid">
+                    <div class="metric">
+                        <div class="metric-value" id="steps-value">--</div>
+                        <div class="metric-label">Steps</div>
+                        <div class="metric-trend" id="steps-trend">No data yet</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value" id="hr-value">--</div>
+                        <div class="metric-label">Avg HR</div>
+                        <div class="metric-trend" id="hr-trend">No data yet</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value" id="sleep-value">--</div>
+                        <div class="metric-label">Sleep hrs</div>
+                        <div class="metric-trend" id="sleep-trend">No data yet</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value" id="active-value">--</div>
+                        <div class="metric-label">Active min</div>
+                        <div class="metric-trend" id="active-trend">No data yet</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Data Status Summary -->
+        <div class="card data-status">
+            <h4>📊 Current Data Status</h4>
+            <div class="status-item">
+                <span>Garmin Activities:</span>
+                <span class="status-value" id="activities-range">No data yet</span>
+            </div>
+            <div class="status-item">
+                <span>Sleep Records:</span>
+                <span class="status-value" id="sleep-range">No data yet</span>
+            </div>
+            <div class="status-item">
+                <span>Health Reports:</span>
+                <span class="status-value" id="reports-count">No reports uploaded</span>
+            </div>
+            <div class="status-item">
+                <span>Last Lab Report:</span>
+                <span class="status-value" id="last-report-date">No reports yet</span>
+            </div>
+        </div>
+        
+        <!-- Tabs for different sections -->
+        <div class="tabs">
+            <div class="tab active" onclick="showTab('dashboard')">Dashboard</div>
+            <div class="tab" onclick="showTab('insights')">AI Insights</div>
+            <div class="tab" onclick="showTab('chat')">Health Chat</div>
+            <div class="tab" onclick="showTab('data')">Sync Data</div>
+        </div>
+        
+        <!-- Dashboard Tab -->
+        <div id="dashboard-tab" class="tab-content active">
+            <div class="grid">
+                <div class="card">
+                    <h3>🎯 Health Alerts</h3>
+                    <div class="insights-list">
+                        <div class="insight-item">
+                            <div class="insight-title">⚠️ LDL Cholesterol Trending Up</div>
+                            <div class="insight-text">Consider dietary changes and increased cardio exercise.</div>
+                        </div>
+                        <div class="insight-item">
+                            <div class="insight-title">💡 Sleep Quality Improved</div>
+                            <div class="insight-text">8% improvement this week. Keep up bedtime routine!</div>
+                        </div>
+                        <div class="insight-item">
+                            <div class="insight-title">📈 Activity Streak</div>
+                            <div class="insight-text">12 days consecutive! You're on fire! 🔥</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h3>📊 Recent Activities</h3>
+                    <div id="recent-activities">
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: #f8fafc; border-radius: 6px; margin-bottom: 0.5rem;">
+                            <div>
+                                <div style="font-weight: 600;">🏃 Morning Run</div>
+                                <div style="font-size: 0.875rem; color: #64748b;">5.2km • 28:45 • HR: 156</div>
+                            </div>
+                            <div style="color: #64748b; font-size: 0.875rem;">Today</div>
+                        </div>
+                        <div style="text-align: center; color: #64748b; padding: 2rem;">
+                            <p>Sync your Garmin data to see real activities here!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- AI Insights Tab -->
+        <div id="insights-tab" class="tab-content">
+            <div class="card">
+                <h3>🤖 AI Health Insights</h3>
+                <div id="insights-loading" style="display: none; text-align: center; padding: 2rem;">
+                    <div style="font-size: 2rem; margin-bottom: 1rem;">🤖</div>
+                    <p>Analyzing your health data with AI...</p>
+                </div>
+                <div id="insights-content">
+                    <div class="insight-item">
+                        <div class="insight-title">Ready for Analysis</div>
+                        <div class="insight-text">Upload your health data to get personalized AI insights about correlations, trends, and recommendations.</div>
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="loadAIInsights()" id="generate-insights-btn">🔄 Generate AI Insights</button>
+            </div>
+        </div>
+        
+        <!-- Chat Tab -->
+        <div id="chat-tab" class="tab-content">
+            <div class="chat-container">
+                <div class="chat-header">
+                    💬 Chat with Your Health Advisor
+                </div>
+                <div class="chat-messages" id="chat-messages">
+                    <div class="message ai">
+                        <strong>🤖 Health Advisor:</strong><br>
+                        Hello! I'm your personal health advisor. I can analyze your data and answer questions about your fitness, sleep, nutrition, and lab results. What would you like to know?
+                    </div>
+                </div>
+                <div class="chat-input">
+                    <input type="text" id="chat-input" placeholder="Ask about your health data..." onkeypress="handleChatKeypress(event)">
+                    <button onclick="sendChatMessage()">Send</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Data Sync Tab -->
+        <div id="data-tab" class="tab-content">
+            <div class="grid">
+                <div class="card">
+                    <h3>🔄 Sync Garmin Data</h3>
+                    <div class="warning-box">
+                        <strong>✅ Script Found:</strong> garmin_dump_all_n1.py is ready
+                    </div>
+                    
+                    <div id="garmin-form">
+                        <div class="form-group">
+                            <label for="garmin-username">Garmin Connect Username:</label>
+                            <input type="text" id="garmin-username" placeholder="your.email@example.com">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="garmin-password">Garmin Connect Password:</label>
+                            <input type="password" id="garmin-password" placeholder="••••••••">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="sync-type">Sync Type:</label>
+                            <select id="sync-type" onchange="toggleDateInputs()">
+                                <option value="incremental">Incremental (since last sync)</option>
+                                <option value="range">Custom Date Range</option>
+                                <option value="full">Full Sync (all data)</option>
+                            </select>
+                        </div>
+                        
+                        <div id="date-range-inputs" style="display: none;">
+                            <div class="form-group">
+                                <label for="from-date">From Date:</label>
+                                <input type="date" id="from-date">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="to-date">To Date:</label>
+                                <input type="date" id="to-date">
+                            </div>
+                        </div>
+                        
+                        <button class="btn btn-success" onclick="startGarminSync()">Start Sync</button>
+                    </div>
+                    
+                    <div class="sync-progress" id="sync-progress">
+                        <h4 id="sync-title">🔄 Sync Progress</h4>
+                        
+                        <div class="metrics" id="sync-metrics">
+                            <div class="metric">
+                                <div class="metric-value" id="progress-percent">0%</div>
+                                <div class="metric-label">Progress</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-value" id="process-pid">-</div>
+                                <div class="metric-label">Process PID</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-value" id="stdout-lines">0</div>
+                                <div class="metric-label">STDOUT Lines</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-value" id="stderr-lines">0</div>
+                                <div class="metric-label">STDERR Lines</div>
+                            </div>
+                        </div>
+                        
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progress-fill" style="width: 0%">0%</div>
+                        </div>
+                        
+                        <div id="current-message" class="status-item blink" style="padding: 10px; margin: 10px 0; border-radius: 5px; background: #d1ecf1; border: 1px solid #bee5eb; color: #0c5460;">Starting...</div>
+                        
+                        <h4>📋 Live Process Log:</h4>
+                        <div id="live-log" class="live-log">Waiting for process to start...</div>
+                        
+                        <div class="controls">
+                            <button class="btn btn-primary" onclick="scrollLogToBottom()">⬇️ Scroll to Bottom</button>
+                            <button class="btn btn-primary" onclick="copyLog()">📋 Copy Log</button>
+                            <button class="btn btn-primary" onclick="clearLog()">🗑️ Clear Log</button>
+                            <button class="btn btn-danger" onclick="killSync()" id="kill-btn" style="display: none;">🔪 Kill Sync</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h3>📤 Upload Lab Reports</h3>
+                    <div style="border: 2px dashed #e2e8f0; border-radius: 8px; padding: 2rem; text-align: center; background: #f8fafc;">
+                        <div style="font-size: 2rem; margin-bottom: 1rem;">📄</div>
+                        <p>Drag & drop PDF lab reports here</p>
+                        <p style="color: #64748b; font-size: 0.875rem; margin-top: 0.5rem;">Supports native PDFs and scanned reports with OCR</p>
+                        <input type="file" id="pdf-upload" accept=".pdf" multiple style="display: none;" onchange="handlePDFUpload(event)">
+                        <button class="btn btn-primary" onclick="document.getElementById('pdf-upload').click()" style="margin-top: 1rem;">Browse Files</button>
+                    </div>
+                    
+                    <div id="upload-progress" style="display: none; margin-top: 1rem;">
+                        <h4>Processing PDF...</h4>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 0%"></div>
+                        </div>
+                        <p>Extracting biomarkers...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Enhanced helper functions for real-time monitoring
+        function scrollLogToBottom() {
+            const logEl = document.getElementById('live-log');
+            logEl.scrollTop = logEl.scrollHeight;
+        }
+        
+        function copyLog() {
+            const logEl = document.getElementById('live-log');
+            navigator.clipboard.writeText(logEl.textContent).then(() => {
+                alert('Log copied to clipboard!');
+            });
+        }
+        
+        function clearLog() {
+            const logEl = document.getElementById('live-log');
+            logEl.innerHTML = 'Log cleared...';
+        }
+        
+        async function killSyncJob(jobId) {
+            try {
+                const response = await fetch(`/api/sync/garmin/kill/${jobId}`);
+                const result = await response.json();
+                alert(result.message || result.error);
+                document.getElementById('kill-btn').style.display = 'none';
+            } catch (error) {
+                alert(`Failed to kill sync: ${error.message}`);
+            }
+        }
+        
+        // Check backend connection and load data status
+        async function checkConnection() {
+            const statusEl = document.getElementById('connection-status');
+            try {
+                const response = await fetch('/health');
+                const data = await response.json();
+                statusEl.innerHTML = '✅ Connected';
+                statusEl.style.background = '#dcfce7';
+                statusEl.style.color = '#166534';
+                
+                // Load data status
+                await loadDataStatus();
+            } catch (error) {
+                statusEl.innerHTML = '❌ Disconnected';
+                statusEl.style.background = '#fee2e2';
+                statusEl.style.color = '#991b1b';
+            }
+        }
+        
+        // Load current data status
+        async function loadDataStatus() {
+            try {
+                const response = await fetch('/api/data/status');
+                const data = await response.json();
+                
+                document.getElementById('activities-range').textContent = data.activities_date_range;
+                document.getElementById('sleep-range').textContent = data.sleep_date_range;
+                document.getElementById('reports-count').textContent = data.reports_count + ' biomarkers extracted';
+                document.getElementById('last-report-date').textContent = data.last_report_date;
+                
+                // Update recent activities if we have data
+                if (data.activities_count > 0) {
+                    await loadRecentActivities();
+                    await updateDashboardMetrics();
+                }
+                
+            } catch (error) {
+                console.log('Could not load data status:', error);
+            }
+        }
+        
+        // Update dashboard metrics with real data
+        async function updateDashboardMetrics() {
+            try {
+                const activitiesResponse = await fetch('/api/activities?limit=10');
+                const activities = await activitiesResponse.json();
+                const biomarkersResponse = await fetch('/api/biomarkers?limit=5');
+                const biomarkers = await biomarkersResponse.json();
+                
+                // Reset to defaults first
+                document.getElementById('steps-value').textContent = '--';
+                document.getElementById('hr-value').textContent = '--';
+                document.getElementById('sleep-value').textContent = '--';
+                document.getElementById('active-value').textContent = '--';
+                document.getElementById('health-score').textContent = '--';
+                document.getElementById('health-status').textContent = 'Sync data to calculate';
+                
+                // Reset score ring to empty
+                const scoreRing = document.querySelector('.score-ring');
+                scoreRing.style.background = `conic-gradient(#e2e8f0 0% 100%)`;
+                
+                if (activities.length > 0) {
+                    // Calculate total steps from recent activities
+                    const totalSteps = activities.reduce((sum, activity) => sum + (activity.steps || 0), 0);
+                    if (totalSteps > 0) {
+                        document.getElementById('steps-value').textContent = totalSteps.toLocaleString();
+                        document.getElementById('steps-trend').textContent = `From ${activities.length} activities`;
+                    }
+                    
+                    // Calculate average heart rate
+                    const activitiesWithHR = activities.filter(a => a.avg_hr > 0);
+                    if (activitiesWithHR.length > 0) {
+                        const avgHR = Math.round(activitiesWithHR.reduce((sum, a) => sum + a.avg_hr, 0) / activitiesWithHR.length);
+                        document.getElementById('hr-value').textContent = avgHR;
+                        document.getElementById('hr-trend').textContent = `${activitiesWithHR.length} activities with HR`;
+                    }
+                    
+                    // Calculate total active minutes
+                    const totalActiveMinutes = activities.reduce((sum, activity) => sum + Math.floor((activity.duration_s || 0) / 60), 0);
+                    if (totalActiveMinutes > 0) {
+                        document.getElementById('active-value').textContent = totalActiveMinutes;
+                        document.getElementById('active-trend').textContent = `Total from activities`;
+                    }
+                    
+                    // Simple health score calculation based on available data
+                    let score = 40; // Base score
+                    if (activities.length > 0) score += 20; // Activity data bonus
+                    if (biomarkers.length > 0) score += 20; // Lab data bonus
+                    if (activities.length > 5) score += 10; // More activity data
+                    if (biomarkers.length > 3) score += 10; // More lab data
+                    
+                    document.getElementById('health-score').textContent = Math.min(score, 100);
+                    document.getElementById('health-status').textContent = 'Based on imported data';
+                    
+                    // Update score ring
+                    const percentage = Math.min(score, 100);
+                    scoreRing.style.background = `conic-gradient(#3b82f6 0% ${percentage}%, #e2e8f0 ${percentage}% 100%)`;
+                    
+                    // Update breakdown
+                    const activityScore = Math.min(85, 60 + activities.length * 2);
+                    const labScore = biomarkers.length > 0 ? Math.min(90, 50 + biomarkers.length * 5) : 0;
+                    document.getElementById('health-breakdown').textContent = 
+                        `■ Activities: ${activityScore} ■ Labs: ${labScore || 'No data'} ■ Overall: ${Math.min(score, 100)}`;
+                } else if (biomarkers.length > 0) {
+                    // Only lab data available
+                    const labScore = Math.min(90, 50 + biomarkers.length * 5);
+                    document.getElementById('health-score').textContent = labScore;
+                    document.getElementById('health-status').textContent = 'Based on lab data only';
+                    scoreRing.style.background = `conic-gradient(#3b82f6 0% ${labScore}%, #e2e8f0 ${labScore}% 100%)`;
+                    document.getElementById('health-breakdown').textContent = 
+                        `■ Activities: No data ■ Labs: ${labScore} ■ Overall: ${labScore}`;
+                }
+                
+            } catch (error) {
+                console.log('Could not update dashboard metrics:', error);
+            }
+        }
+        
+        // Load recent activities from API
+        async function loadRecentActivities() {
+            try {
+                const response = await fetch('/api/activities?limit=5');
+                const activities = await response.json();
+                
+                if (activities.length > 0) {
+                    const container = document.getElementById('recent-activities');
+                    container.innerHTML = '';
+                    
+                    activities.forEach(activity => {
+                        const activityEl = document.createElement('div');
+                        activityEl.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: #f8fafc; border-radius: 6px; margin-bottom: 0.5rem;';
+                        
+                        const typeIcon = activity.type.toLowerCase().includes('running') ? '🏃' : 
+                                       activity.type.toLowerCase().includes('cycling') ? '🚴' : 
+                                       activity.type.toLowerCase().includes('swimming') ? '🏊' : 
+                                       activity.type.toLowerCase().includes('walking') ? '🚶' : '💪';
+                        
+                        const distance = activity.distance_m ? `${(activity.distance_m / 1000).toFixed(1)}km • ` : '';
+                        const duration = activity.duration_s ? `${Math.floor(activity.duration_s / 60)}:${(activity.duration_s % 60).toString().padStart(2, '0')} • ` : '';
+                        const hr = activity.avg_hr ? `HR: ${activity.avg_hr}` : '';
+                        
+                        activityEl.innerHTML = `
+                            <div>
+                                <div style="font-weight: 600;">${typeIcon} ${activity.type}</div>
+                                <div style="font-size: 0.875rem; color: #64748b;">${distance}${duration}${hr}</div>
+                            </div>
+                            <div style="color: #64748b; font-size: 0.875rem;">${activity.date}</div>
+                        `;
+                        
+                        container.appendChild(activityEl);
+                    });
+                }
+            } catch (error) {
+                console.log('Could not load recent activities:', error);
+            }
+        }
+        
+        // AI Insights functionality
+        async function loadAIInsights() {
+            const loadingEl = document.getElementById('insights-loading');
+            const contentEl = document.getElementById('insights-content');
+            const btnEl = document.getElementById('generate-insights-btn');
+            
+            loadingEl.style.display = 'block';
+            contentEl.style.display = 'none';
+            btnEl.disabled = true;
+            btnEl.textContent = '🤖 Analyzing...';
+            
+            try {
+                const response = await fetch('/api/insights');
+                const insights = await response.json();
+                
+                if (insights.response) {
+                    contentEl.innerHTML = `
+                        <div class="insight-item">
+                            <div class="insight-title">🎯 AI Health Analysis</div>
+                            <div class="insight-text" style="white-space: pre-wrap; line-height: 1.6;">${insights.response}</div>
+                        </div>
+                        ${insights.insights && insights.insights.length > 0 ? `
+                        <div class="insight-item">
+                            <div class="insight-title">📊 Key Insights</div>
+                            <div class="insight-text">
+                                ${insights.insights.map(insight => `• ${insight}`).join('<br>')}
+                            </div>
+                        </div>
+                        ` : ''}
+                        ${insights.recommendations && insights.recommendations.length > 0 ? `
+                        <div class="insight-item">
+                            <div class="insight-title">💡 Recommendations</div>
+                            <div class="insight-text">
+                                ${insights.recommendations.slice(0, 3).map(rec => `• ${rec}`).join('<br>')}
+                            </div>
+                        </div>
+                        ` : ''}
+                        ${insights.data_analyzed ? `
+                        <div class="insight-item">
+                            <div class="insight-title">📈 Data Analyzed</div>
+                            <div class="insight-text">
+                                Analyzed ${insights.data_analyzed.activities_count} activities, ${insights.data_analyzed.sleep_records_count} sleep records, and ${insights.data_analyzed.biomarkers_count} biomarkers from ${insights.data_analyzed.date_range}
+                            </div>
+                        </div>
+                        ` : ''}
+                    `;
+                } else {
+                    contentEl.innerHTML = `
+                        <div class="insight-item">
+                            <div class="insight-title">⚠️ Analysis Unavailable</div>
+                            <div class="insight-text">AI insights are currently unavailable. Please try again later.</div>
+                        </div>
+                    `;
+                }
+                
+            } catch (error) {
+                contentEl.innerHTML = `
+                    <div class="insight-item">
+                        <div class="insight-title">❌ Error</div>
+                        <div class="insight-text">Failed to generate insights: ${error.message}</div>
+                    </div>
+                `;
+            } finally {
+                loadingEl.style.display = 'none';
+                contentEl.style.display = 'block';
+                btnEl.disabled = false;
+                btnEl.textContent = '🔄 Refresh AI Insights';
+            }
+        }
+        
+        // Tab functionality
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            document.getElementById(tabName + '-tab').classList.add('active');
+            event.target.classList.add('active');
+            
+            // Auto-load insights when insights tab is shown
+            if (tabName === 'insights') {
+                // Check if we have data and haven't loaded insights yet
+                const contentEl = document.getElementById('insights-content');
+                if (contentEl && contentEl.innerHTML.includes('Ready for Analysis')) {
+                    setTimeout(() => loadAIInsights(), 500);
+                }
+            }
+        }
+        
+        // Toggle date inputs based on sync type
+        function toggleDateInputs() {
+            const syncType = document.getElementById('sync-type').value;
+            const dateInputs = document.getElementById('date-range-inputs');
+            
+            if (syncType === 'range') {
+                dateInputs.style.display = 'block';
+                // Set default dates
+                const today = new Date().toISOString().split('T')[0];
+                const lastMonth = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+                document.getElementById('from-date').value = lastMonth;
+                document.getElementById('to-date').value = today;
+            } else {
+                dateInputs.style.display = 'none';
+            }
+        }
+        
+        // Start Garmin sync
+        async function startGarminSync() {
+            const username = document.getElementById('garmin-username').value;
+            const password = document.getElementById('garmin-password').value;
+            const syncType = document.getElementById('sync-type').value;
+            
+            if (!username || !password) {
+                alert('Please enter your Garmin Connect credentials');
+                return;
+            }
+            
+            // Show progress
+            document.getElementById('garmin-form').style.display = 'none';
+            document.getElementById('sync-progress').style.display = 'block';
+            
+            try {
+                // Prepare sync data
+                const syncData = {
+                    username: username,
+                    password: password,
+                    mode: syncType === 'range' ? 'range' : syncType,
+                };
+                
+                if (syncType === 'range') {
+                    syncData.from_date = document.getElementById('from-date').value;
+                    syncData.to_date = document.getElementById('to-date').value;
+                }
+                
+                // Start actual sync
+                const response = await fetch('/api/sync/garmin', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(syncData)
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Sync failed: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                const jobId = result.job_id;
+                
+                // Monitor sync progress
+                await monitorSyncProgress(jobId);
+                
+            } catch (error) {
+                document.getElementById('sync-progress').innerHTML = `
+                    <div class="error-box">
+                        <h4>❌ Sync Failed</h4>
+                        <p>Error: ${error.message}</p>
+                        <button class="btn btn-primary" onclick="resetSyncForm()">Try Again</button>
+                    </div>
+                `;
+            }
+        }
+        
+        // Monitor sync progress with real-time features
+        async function monitorSyncProgress(jobId) {
+            const progressFill = document.getElementById('progress-fill');
+            const progressPercent = document.getElementById('progress-percent');
+            const messageEl = document.getElementById('current-message');
+            const logEl = document.getElementById('live-log');
+            const pidEl = document.getElementById('process-pid');
+            const stdoutEl = document.getElementById('stdout-lines');
+            const stderrEl = document.getElementById('stderr-lines');
+            const killBtn = document.getElementById('kill-btn');
+            
+            let lastLogLength = 0;
+            let monitoring = true;
+            let attempts = 0;
+            const maxAttempts = 120; // 10 minutes max
+            
+            // Show kill button
+            killBtn.style.display = 'inline-block';
+            killBtn.onclick = () => killSyncJob(jobId);
+            
+            while (monitoring && attempts < maxAttempts) {
+                try {
+                    const response = await fetch(`/api/sync/garmin/status/${jobId}`);
+                    if (!response.ok) {
+                        throw new Error(`Status check failed: ${response.status}`);
+                    }
+                    
+                    const status = await response.json();
+                    
+                    // Update progress
+                    progressFill.style.width = status.progress + '%';
+                    progressFill.textContent = status.progress + '%';
+                    progressPercent.textContent = status.progress + '%';
+                    
+                    // Update message
+                    messageEl.textContent = status.message;
+                    
+                    // Update metrics
+                    pidEl.textContent = status.process_pid || '-';
+                    stdoutEl.textContent = status.script_stdout_lines || 0;
+                    stderrEl.textContent = status.script_stderr_lines || 0;
+                    
+                    // Update live log with syntax highlighting
+                    if (status.live_log && status.live_log.length > lastLogLength) {
+                        const newLogs = status.live_log.slice(lastLogLength);
+                        newLogs.forEach(log => {
+                            const logDiv = document.createElement('div');
+                            logDiv.className = 'log-entry';
+                            
+                            if (log.includes('STDOUT:')) {
+                                logDiv.className += ' log-stdout';
+                            } else if (log.includes('STDERR:')) {
+                                logDiv.className += ' log-stderr';
+                            } else if (log.includes('❌') || log.includes('FAILED') || log.includes('ERROR')) {
+                                logDiv.className += ' log-error';
+                            } else if (log.includes('✅') || log.includes('COMPLETED') || log.includes('SUCCESS')) {
+                                logDiv.className += ' log-success';
+                            } else if (log.includes('⚠️') || log.includes('WARNING')) {
+                                logDiv.className += ' log-warning';
+                            }
+                            
+                            logDiv.textContent = log;
+                            logEl.appendChild(logDiv);
+                        });
+                        
+                        lastLogLength = status.live_log.length;
+                        logEl.scrollTop = logEl.scrollHeight;
+                    }
+                    
+                    // Check for completion
+                    if (status.status === 'completed') {
+                        messageEl.innerHTML = `✅ ${status.message}`;
+                        messageEl.className = 'success-box';
+                        messageEl.classList.remove('blink');
+                        killBtn.style.display = 'none';
+                        monitoring = false;
+                        
+                        // Reload data status
+                        await loadDataStatus();
+                        
+                        // Auto-hide after success
+                        setTimeout(() => {
+                            resetSyncForm();
+                        }, 5000);
+                        return;
+                    }
+                    
+                    if (status.status === 'failed' || status.status === 'killed') {
+                        messageEl.innerHTML = `❌ ${status.message}`;
+                        messageEl.className = 'error-box';
+                        messageEl.classList.remove('blink');
+                        killBtn.style.display = 'none';
+                        monitoring = false;
+                        return;
+                    }
+                    
+                    await new Promise(resolve => setTimeout(resolve, 2000)); // Check every 2 seconds
+                    attempts++;
+                    
+                } catch (error) {
+                    logEl.innerHTML += `\n[ERROR] Connection lost: ${error.message}`;
+                    messageEl.textContent = `Connection error: ${error.message}`;
+                    messageEl.className = 'error-box';
+                    killBtn.style.display = 'none';
+                    monitoring = false;
+                    return;
+                }
+            }
+            
+            if (attempts >= maxAttempts) {
+                messageEl.textContent = '⏰ Sync timeout - check manually';
+                messageEl.className = 'warning-box';
+                killBtn.style.display = 'none';
+            }
+        }
+        
+        // Reset sync form
+        function resetSyncForm() {
+            document.getElementById('garmin-form').style.display = 'block';
+            document.getElementById('sync-progress').style.display = 'none';
+            document.getElementById('garmin-username').value = '';
+            document.getElementById('garmin-password').value = '';
+        }
+        
+        // Chat functionality
+        function handleChatKeypress(event) {
+            if (event.key === 'Enter') {
+                sendChatMessage();
+            }
+        }
+        
+        async function sendChatMessage() {
+            const input = document.getElementById('chat-input');
+            const messages = document.getElementById('chat-messages');
+            const question = input.value.trim();
+            
+            if (!question) return;
+            
+            // Add user message
+            const userMsg = document.createElement('div');
+            userMsg.className = 'message user';
+            userMsg.innerHTML = `<strong>You:</strong><br>${question}`;
+            messages.appendChild(userMsg);
+            
+            // Clear input
+            input.value = '';
+            
+            // Add thinking message
+            const thinkingMsg = document.createElement('div');
+            thinkingMsg.className = 'message ai';
+            thinkingMsg.innerHTML = '<strong>🤖 Health Advisor:</strong><br>🤔 Analyzing your health data...';
+            messages.appendChild(thinkingMsg);
+            
+            // Scroll to bottom
+            messages.scrollTop = messages.scrollHeight;
+            
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ question: question })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Chat failed: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                
+                thinkingMsg.innerHTML = `<strong>🤖 Health Advisor:</strong><br>${result.response}`;
+                
+                if (result.recommendations && result.recommendations.length > 0) {
+                    const recList = result.recommendations.map(rec => `• ${rec}`).join('<br>');
+                    thinkingMsg.innerHTML += `<br><br><strong>Recommendations:</strong><br>${recList}`;
+                }
+                
+            } catch (error) {
+                thinkingMsg.innerHTML = '<strong>🤖 Health Advisor:</strong><br>Sorry, I had trouble processing your question. Please make sure your health data is synced and try again.';
+            }
+            
+            messages.scrollTop = messages.scrollHeight;
+        }
+        
+        // File upload functionality
+        async function handlePDFUpload(event) {
+            const files = Array.from(event.target.files);
+            if (files.length === 0) return;
+            
+            // Show upload progress
+            const uploadProgress = document.getElementById('upload-progress');
+            uploadProgress.style.display = 'block';
+            
+            for (const file of files) {
+                try {
+                    const formData = new FormData();
+                    formData.append('file', file);
+                    
+                    const response = await fetch('/api/upload/pdf', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error(`Upload failed: ${response.status}`);
+                    }
+                    
+                    const result = await response.json();
+                    
+                    if (result.status === 'success') {
+                        uploadProgress.innerHTML = `
+                            <div class="success-box">
+                                <h4>✅ PDF Processed Successfully!</h4>
+                                <p>Extracted ${result.biomarkers_extracted} biomarkers from ${file.name}</p>
+                            </div>
+                        `;
+                        
+                        // Reload data status
+                        await loadDataStatus();
+                    } else {
+                        throw new Error(result.message);
+                    }
+                    
+                } catch (error) {
+                    uploadProgress.innerHTML = `
+                        <div class="error-box">
+                            <h4>❌ Upload Failed</h4>
+                            <p>Error processing ${file.name}: ${error.message}</p>
+                        </div>
+                    `;
+                }
+            }
+            
+            // Hide progress after 3 seconds
+            setTimeout(() => {
+                uploadProgress.style.display = 'none';
+                uploadProgress.innerHTML = `
+                    <h4>Processing PDF...</h4>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 0%"></div>
+                    </div>
+                    <p>Extracting biomarkers...</p>
+                `;
+            }, 3000);
+        }
+        
+        // Initialize
+        checkConnection();
+        setInterval(checkConnection, 30000); // Check every 30 seconds
+        
+        // Set default date for range picker
+        toggleDateInputs();
+    </script>
+</body>
+</html>

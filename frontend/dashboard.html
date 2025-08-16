@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Local Health Advisor - Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f8fafc;
+            color: #1e293b;
+        }
+        
+        .header {
+            background: white;
+            padding: 1rem 2rem;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #3b82f6;
+        }
+        
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: #dcfce7;
+            color: #166534;
+            border-radius: 6px;
+            font-size: 0.875rem;
+        }
+        
+        .main {
+            padding: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border: 1px solid #e2e8f0;
+        }
+        
+        .card h3 {
+            margin-bottom: 1rem;
+            color: #1e293b;
+            font-size: 1.125rem;
+        }
+        
+        .health-score {
+            text-align: center;
+            padding: 2rem;
+        }
+        
+        .score-ring {
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 1rem;
+            position: relative;
+            border-radius: 50%;
+            background: conic-gradient(#3b82f6 0% 78%, #e2e8f0 78% 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .score-ring::before {
+            content: '';
+            width: 80px;
+            height: 80px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+        }
+        
+        .score-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #3b82f6;
+            z-index: 1;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+        
+        .metric {
+            text-align: center;
+            padding: 1rem;
+            background: #f8fafc;
+            border-radius: 8px;
+        }
+        
+        .metric-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #1e293b;
+        }
+        
+        .metric-label {
+            font-size: 0.875rem;
+            color: #64748b;
+            margin-top: 0.25rem;
+        }
+        
+        .metric-trend {
+            font-size: 0.75rem;
+            margin-top: 0.25rem;
+        }
+        
+        .trend-up { color: #059669; }
+        .trend-down { color: #dc2626; }
+        .trend-stable { color: #64748b; }
+        
+        .chat-container {
+            background: white;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            height: 400px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chat-header {
+            padding: 1rem;
+            border-bottom: 1px solid #e2e8f0;
+            font-weight: 600;
+        }
+        
+        .chat-messages {
+            flex: 1;
+            padding: 1rem;
+            overflow-y: auto;
+        }
+        
+        .chat-input {
+            padding: 1rem;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .chat-input input {
+            flex: 1;
+            padding: 0.75rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            outline: none;
+        }
+        
+        .chat-input button {
+            padding: 0.75rem 1.5rem;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        
+        .message {
+            margin-bottom: 1rem;
+            padding: 0.75rem;
+            border-radius: 8px;
+        }
+        
+        .message.user {
+            background: #dbeafe;
+            margin-left: 2rem;
+        }
+        
+        .message.ai {
+            background: #f1f5f9;
+            margin-right: 2rem;
+        }
+        
+        .insights-list {
+            space-y: 1rem;
+        }
+        
+        .insight-item {
+            padding: 1rem;
+            background: #f8fafc;
+            border-radius: 8px;
+            border-left: 4px solid #3b82f6;
+            margin-bottom: 1rem;
+        }
+        
+        .insight-title {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+        
+        .insight-text {
+            color: #64748b;
+            font-size: 0.875rem;
+        }
+        
+        .tabs {
+            display: flex;
+            background: white;
+            border-radius: 8px;
+            padding: 0.25rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 0.75rem;
+            text-align: center;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .tab.active {
+            background: #3b82f6;
+            color: white;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">🏥 Local Health Advisor</div>
+        <div class="status">
+            <span id="connection-status">🔄 Checking connection...</span>
+        </div>
+    </div>
+    
+    <div class="main">
+        <!-- Health Score and Quick Metrics -->
+        <div class="grid">
+            <div class="card health-score">
+                <h3>Health Score</h3>
+                <div class="score-ring">
+                    <div class="score-number">78</div>
+                </div>
+                <p style="color: #64748b; margin-top: 1rem;">Good Progress</p>
+                <div style="font-size: 0.875rem; color: #64748b; margin-top: 0.5rem;">
+                    ■ Fitness: 85 ■ Sleep: 72 ■ Labs: 68 ■ Nutrition: 80
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3>Today's Focus Metrics</h3>
+                <div class="metrics-grid">
+                    <div class="metric">
+                        <div class="metric-value">8.5K</div>
+                        <div class="metric-label">Steps</div>
+                        <div class="metric-trend trend-up">↗️ +5% vs goal</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value">68</div>
+                        <div class="metric-label">Avg HR</div>
+                        <div class="metric-trend trend-down">↘️ -2 bpm</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value">7.2</div>
+                        <div class="metric-label">Sleep hrs</div>
+                        <div class="metric-trend trend-up">↗️ +8%</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value">45</div>
+                        <div class="metric-label">Active min</div>
+                        <div class="metric-trend trend-up">↗️ +12%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Tabs for different sections -->
+        <div class="tabs">
+            <div class="tab active" onclick="showTab('dashboard')">Dashboard</div>
+            <div class="tab" onclick="showTab('insights')">AI Insights</div>
+            <div class="tab" onclick="showTab('chat')">Health Chat</div>
+            <div class="tab" onclick="showTab('data')">Upload Data</div>
+        </div>
+        
+        <!-- Dashboard Tab -->
+        <div id="dashboard-tab" class="tab-content active">
+            <div class="grid">
+                <div class="card">
+                    <h3>🎯 Health Alerts</h3>
+                    <div class="insights-list">
+                        <div class="insight-item">
+                            <div class="insight-title">⚠️ LDL Cholesterol Trending Up</div>
+                            <div class="insight-text">Consider dietary changes and increased cardio exercise.</div>
+                        </div>
+                        <div class="insight-item">
+                            <div class="insight-title">💡 Sleep Quality Improved</div>
+                            <div class="insight-text">8% improvement this week. Keep up bedtime routine!</div>
+                        </div>
+                        <div class="insight-item">
+                            <div class="insight-title">📈 Activity Streak</div>
+                            <div class="insight-text">12 days consecutive! You're on fire! 🔥</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h3>📊 Recent Activities</h3>
+                    <div style="space-y: 1rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: #f8fafc; border-radius: 6px; margin-bottom: 0.5rem;">
+                            <div>
+                                <div style="font-weight: 600;">🏃 Morning Run</div>
+                                <div style="font-size: 0.875rem; color: #64748b;">5.2km • 28:45 • HR: 156</div>
+                            </div>
+                            <div style="color: #64748b; font-size: 0.875rem;">Today</div>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: #f8fafc; border-radius: 6px; margin-bottom: 0.5rem;">
+                            <div>
+                                <div style="font-weight: 600;">🚴 Cycling</div>
+                                <div style="font-size: 0.875rem; color: #64748b;">12.4km • 35:20</div>
+                            </div>
+                            <div style="color: #64748b; font-size: 0.875rem;">Yesterday</div>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: #f8fafc; border-radius: 6px;">
+                            <div>
+                                <div style="font-weight: 600;">💪 Strength</div>
+                                <div style="font-size: 0.875rem; color: #64748b;">45min • Upper Body</div>
+                            </div>
+                            <div style="color: #64748b; font-size: 0.875rem;">2 days ago</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- AI Insights Tab -->
+        <div id="insights-tab" class="tab-content">
+            <div class="card">
+                <h3>🤖 AI Health Insights</h3>
+                <div class="insights-list">
+                    <div class="insight-item">
+                        <div class="insight-title">Correlation Discovered</div>
+                        <div class="insight-text">Your blood pressure tends to be 5-8 points higher on days following poor sleep (<6hrs). Consider prioritizing sleep hygiene.</div>
+                    </div>
+                    <div class="insight-item">
+                        <div class="insight-title">Trend Analysis</div>
+                        <div class="insight-text">Resting heart rate decreasing (-2.3% over 30 days) indicates improving cardiovascular fitness. Great progress!</div>
+                    </div>
+                    <div class="insight-item">
+                        <div class="insight-title">Recommendation</div>
+                        <div class="insight-text">Your most productive workout time appears to be 7-9 AM based on heart rate data and recovery patterns.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Chat Tab -->
+        <div id="chat-tab" class="tab-content">
+            <div class="chat-container">
+                <div class="chat-header">
+                    💬 Chat with Your Health Advisor
+                </div>
+                <div class="chat-messages" id="chat-messages">
+                    <div class="message ai">
+                        <strong>🤖 Health Advisor:</strong><br>
+                        Hello! I'm your personal health advisor. I can analyze your data and answer questions about your fitness, sleep, nutrition, and lab results. What would you like to know?
+                    </div>
+                </div>
+                <div class="chat-input">
+                    <input type="text" id="chat-input" placeholder="Ask about your health data..." onkeypress="handleChatKeypress(event)">
+                    <button onclick="sendChatMessage()">Send</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Data Upload Tab -->
+        <div id="data-tab" class="tab-content">
+            <div class="grid">
+                <div class="card">
+                    <h3>📤 Upload Lab Reports</h3>
+                    <div style="border: 2px dashed #e2e8f0; border-radius: 8px; padding: 2rem; text-align: center; background: #f8fafc;">
+                        <div style="font-size: 2rem; margin-bottom: 1rem;">📄</div>
+                        <p>Drag & drop PDF lab reports here</p>
+                        <p style="color: #64748b; font-size: 0.875rem; margin-top: 0.5rem;">Or click to browse files</p>
+                        <input type="file" id="pdf-upload" accept=".pdf" style="display: none;" onchange="handlePDFUpload(event)">
+                        <button onclick="document.getElementById('pdf-upload').click()" style="margin-top: 1rem; padding: 0.75rem 1.5rem; background: #3b82f6; color: white; border: none; border-radius: 6px; cursor: pointer;">Browse Files</button>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h3>🔄 Sync Garmin Data</h3>
+                    <div id="garmin-status" style="margin-bottom: 1rem;">
+                        <p>Status: <span id="sync-status">Ready to sync</span></p>
+                        <p style="color: #64748b; font-size: 0.875rem;">Last sync: Never</p>
+                    </div>
+                    <button onclick="syncGarminData()" style="padding: 0.75rem 1.5rem; background: #059669; color: white; border: none; border-radius: 6px; cursor: pointer;">Sync Now</button>
+                    <div style="margin-top: 1rem; padding: 1rem; background: #fef3c7; border-radius: 6px; font-size: 0.875rem;">
+                        ⚠️ Make sure your garmin_dump_all_n1.py script is in the backend/ folder
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Check backend connection
+        async function checkConnection() {
+            const statusEl = document.getElementById('connection-status');
+            try {
+                const response = await fetch('/health');
+                const data = await response.json();
+                statusEl.innerHTML = '✅ Connected';
+                statusEl.style.background = '#dcfce7';
+                statusEl.style.color = '#166534';
+            } catch (error) {
+                statusEl.innerHTML = '❌ Disconnected';
+                statusEl.style.background = '#fee2e2';
+                statusEl.style.color = '#991b1b';
+            }
+        }
+        
+        // Tab functionality
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName + '-tab').classList.add('active');
+            event.target.classList.add('active');
+        }
+        
+        // Chat functionality
+        function handleChatKeypress(event) {
+            if (event.key === 'Enter') {
+                sendChatMessage();
+            }
+        }
+        
+        async function sendChatMessage() {
+            const input = document.getElementById('chat-input');
+            const messages = document.getElementById('chat-messages');
+            const question = input.value.trim();
+            
+            if (!question) return;
+            
+            // Add user message
+            const userMsg = document.createElement('div');
+            userMsg.className = 'message user';
+            userMsg.innerHTML = `<strong>You:</strong><br>${question}`;
+            messages.appendChild(userMsg);
+            
+            // Clear input
+            input.value = '';
+            
+            // Add thinking message
+            const thinkingMsg = document.createElement('div');
+            thinkingMsg.className = 'message ai';
+            thinkingMsg.innerHTML = '<strong>🤖 Health Advisor:</strong><br>🤔 Thinking...';
+            messages.appendChild(thinkingMsg);
+            
+            // Scroll to bottom
+            messages.scrollTop = messages.scrollHeight;
+            
+            try {
+                // Call backend API (placeholder for now)
+                await new Promise(resolve => setTimeout(resolve, 2000)); // Simulate thinking
+                
+                // Replace thinking with response
+                thinkingMsg.innerHTML = `<strong>🤖 Health Advisor:</strong><br>I understand you're asking about "${question}". This is a demo response. Once you add your health data and configure the full system, I'll provide personalized insights based on your actual metrics, correlations, and trends. For now, I recommend uploading some lab reports and syncing your Garmin data to get started!`;
+                
+            } catch (error) {
+                thinkingMsg.innerHTML = '<strong>🤖 Health Advisor:</strong><br>Sorry, I had trouble processing your question. Please make sure the backend is running and try again.';
+            }
+            
+            messages.scrollTop = messages.scrollHeight;
+        }
+        
+        // File upload functionality
+        function handlePDFUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                alert(`PDF upload functionality coming soon! Selected file: ${file.name}`);
+                // TODO: Implement actual PDF upload to backend
+            }
+        }
+        
+        // Garmin sync functionality
+        async function syncGarminData() {
+            const statusEl = document.getElementById('sync-status');
+            statusEl.textContent = 'Syncing...';
+            
+            try {
+                // TODO: Implement actual Garmin sync
+                await new Promise(resolve => setTimeout(resolve, 3000)); // Simulate sync
+                statusEl.textContent = 'Sync completed!';
+                alert('Garmin sync functionality coming soon! Make sure to add your garmin_dump_all_n1.py script first.');
+            } catch (error) {
+                statusEl.textContent = 'Sync failed';
+                alert('Sync failed. Please check that your Garmin script is properly configured.');
+            }
+        }
+        
+        // Initialize
+        checkConnection();
+        setInterval(checkConnection, 10000); // Check every 10 seconds
+    </script>
+</body>
+</html>

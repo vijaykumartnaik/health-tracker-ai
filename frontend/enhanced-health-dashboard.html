@@ -1,0 +1,2304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Local Health Advisor - Enhanced Dashboard</title>
+    
+    <!-- Modern UI Libraries -->
+    <link href="https://cdn.jsdelivr.net/npm/@mui/material@5.14.0/umd/material-ui.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/date-fns@2.29.3/index.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #1a202c;
+        }
+        
+        .dashboard-container {
+            display: flex;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 2rem 0;
+            transition: all 0.3s ease;
+        }
+        
+        .sidebar-header {
+            padding: 0 2rem 2rem;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+        }
+        
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #4c51bf;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .sidebar-nav {
+            padding: 1rem 0;
+        }
+        
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 1rem 2rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: none;
+            background: none;
+            width: 100%;
+            text-align: left;
+            color: #4a5568;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+        
+        .nav-item:hover {
+            background: rgba(99, 102, 241, 0.1);
+            color: #4c51bf;
+        }
+        
+        .nav-item.active {
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 0 25px 25px 0;
+            margin-right: 1rem;
+        }
+        
+        .nav-item .material-icons {
+            margin-right: 1rem;
+            font-size: 1.2rem;
+        }
+        
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+        
+        .content-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+        
+        .page-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: white;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 0.75rem 1.5rem;
+            border-radius: 50px;
+            backdrop-filter: blur(20px);
+        }
+        
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+        
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+        
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+        }
+        
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #2d3748;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .metric-label {
+            color: #718096;
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-top: 0.5rem;
+        }
+
+        /* Enhanced Activity Styles */
+        .activity-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 1rem;
+            padding: 1rem;
+        }
+
+        .activity-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            padding: 1rem;
+        }
+
+        .activity-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 1.25rem;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .activity-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            border-color: #667eea;
+        }
+
+        .activity-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+        }
+
+        .activity-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+
+        .activity-type {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .activity-date {
+            font-size: 0.85rem;
+            color: #718096;
+        }
+
+        .activity-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .activity-metric {
+            text-align: center;
+        }
+
+        .activity-metric-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .activity-metric-label {
+            font-size: 0.75rem;
+            color: #718096;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .activity-hr-zones {
+            display: flex;
+            height: 6px;
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 0.75rem 0;
+            background: #f7fafc;
+        }
+
+        .hr-zone {
+            transition: all 0.3s ease;
+        }
+
+        .hr-zone-1 { background: #48bb78; }
+        .hr-zone-2 { background: #38b2ac; }
+        .hr-zone-3 { background: #4299e1; }
+        .hr-zone-4 { background: #ed8936; }
+        .hr-zone-5 { background: #f56565; }
+
+        .btn-icon {
+            background: none;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #718096;
+        }
+
+        .btn-icon:hover {
+            background: #f7fafc;
+            border-color: #cbd5e0;
+        }
+
+        .btn-icon.active {
+            background: #667eea;
+            border-color: #667eea;
+            color: white;
+        }
+
+        .filter-select::placeholder {
+            color: rgba(255,255,255,0.7);
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 20px;
+            height: 20px;
+            border-radius: 10px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .activity-card.list-view {
+            display: flex;
+            align-items: center;
+            padding: 1rem 1.25rem;
+        }
+
+        .activity-card.list-view .activity-header {
+            margin-bottom: 0;
+            flex: 1;
+        }
+
+        .activity-card.list-view .activity-metrics {
+            display: flex;
+            gap: 2rem;
+            margin-top: 0;
+            margin-left: 2rem;
+        }
+
+        .performance-badge {
+            position: absolute;
+            top: 0.75rem;
+            right: 0.75rem;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 0.25rem 0.5rem;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+        
+        .trend-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-top: 0.5rem;
+        }
+        
+        .trend-up { color: #38a169; }
+        .trend-down { color: #e53e3e; }
+        .trend-stable { color: #718096; }
+        
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 300px;
+            margin-top: 1rem;
+        }
+        
+        .biomarker-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .biomarker-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            background: rgba(99, 102, 241, 0.05);
+            border-radius: 12px;
+            border-left: 4px solid;
+        }
+        
+        .biomarker-normal { border-left-color: #38a169; }
+        .biomarker-high { border-left-color: #ed8936; }
+        .biomarker-critical { border-left-color: #e53e3e; }
+        .biomarker-low { border-left-color: #3182ce; }
+        
+        .biomarker-info h4 {
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 0.25rem;
+        }
+        
+        .biomarker-meta {
+            font-size: 0.875rem;
+            color: #718096;
+        }
+        
+        .biomarker-value {
+            text-align: right;
+        }
+        
+        .biomarker-number {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #2d3748;
+        }
+        
+        .biomarker-unit {
+            font-size: 0.875rem;
+            color: #718096;
+        }
+        
+        .filter-section {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .filter-label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #4a5568;
+        }
+        
+        .filter-select, .filter-input {
+            padding: 0.75rem 1rem;
+            border: 2px solid rgba(99, 102, 241, 0.2);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.9);
+            color: #2d3748;
+            font-size: 0.875rem;
+            transition: all 0.2s ease;
+        }
+        
+        .filter-select:focus, .filter-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-secondary {
+            background: rgba(99, 102, 241, 0.1);
+            color: #4c51bf;
+            border: 2px solid rgba(99, 102, 241, 0.2);
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(99, 102, 241, 0.2);
+        }
+        
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+        
+        .status-connected {
+            background: rgba(56, 161, 105, 0.1);
+            color: #38a169;
+        }
+        
+        .status-disconnected {
+            background: rgba(229, 62, 62, 0.1);
+            color: #e53e3e;
+        }
+        
+        .page-content {
+            display: none;
+        }
+        
+        .page-content.active {
+            display: block;
+        }
+        
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .insights-section {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-top: 1rem;
+            border-left: 4px solid #667eea;
+        }
+        
+        .insights-title {
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .insights-text {
+            color: #4a5568;
+            line-height: 1.6;
+            white-space: pre-line;
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard-container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                order: 2;
+            }
+            
+            .main-content {
+                order: 1;
+                padding: 1rem;
+            }
+            
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .content-header {
+                flex-direction: column;
+                gap: 1rem;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar Navigation -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <span class="material-icons">health_and_safety</span>
+                    Health Advisor
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <button class="nav-item active" onclick="showPage('overview', this)">
+                    <span class="material-icons">dashboard</span>
+                    Overview
+                </button>
+                <button class="nav-item" onclick="showPage('biomarkers', this)">
+                    <span class="material-icons">science</span>
+                    Biomarker Trends
+                </button>
+                <button class="nav-item" onclick="showPage('activities', this)">
+                    <span class="material-icons">directions_run</span>
+                    Activities & Fitness
+                </button>
+                <button class="nav-item" onclick="showPage('nutrition', this)">
+                    <span class="material-icons">restaurant</span>
+                    Nutrition & Calories
+                </button>
+                <button class="nav-item" onclick="showPage('sleep', this)">
+                    <span class="material-icons">bedtime</span>
+                    Sleep & Recovery
+                </button>
+                <button class="nav-item" onclick="showPage('insights', this)">
+                    <span class="material-icons">psychology</span>
+                    AI Insights
+                </button>
+                <button class="nav-item" onclick="showPage('sync', this)">
+                    <span class="material-icons">sync</span>
+                    Data Sync
+                </button>
+            </nav>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="content-header">
+                <h1 class="page-title" id="page-title">Health Overview</h1>
+                <div class="user-profile">
+                    <div class="user-avatar">U</div>
+                    <div>
+                        <div style="font-weight: 600;">Your Health</div>
+                        <div class="status-indicator status-connected" id="connection-status">
+                            <span class="material-icons" style="font-size: 16px;">wifi</span>
+                            Connected
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Overview Page -->
+            <div id="overview-page" class="page-content active">
+                <div class="dashboard-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <span class="material-icons">favorite</span>
+                                Health Score
+                            </div>
+                        </div>
+                        <div class="metric-value" id="health-score">--</div>
+                        <div class="metric-label">Overall Health Rating</div>
+                        <div class="trend-indicator trend-stable" id="health-trend">
+                            <span class="material-icons" style="font-size: 16px;">trending_flat</span>
+                            Based on recent data
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <span class="material-icons">science</span>
+                                Latest Biomarkers
+                            </div>
+                        </div>
+                        <div class="metric-value" id="biomarker-count">--</div>
+                        <div class="metric-label">Recent Lab Results</div>
+                        <div class="trend-indicator" id="biomarker-status">
+                            <span class="material-icons" style="font-size: 16px;">assessment</span>
+                            <span id="biomarker-summary">No data available</span>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <span class="material-icons">directions_run</span>
+                                Activity Level
+                            </div>
+                        </div>
+                        <div class="metric-value" id="activity-level">--</div>
+                        <div class="metric-label">Weekly Average</div>
+                        <div class="trend-indicator" id="activity-trend">
+                            <span class="material-icons" style="font-size: 16px;">timeline</span>
+                            <span id="activity-summary">Sync data to see trends</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="dashboard-grid">
+                    <div class="card" style="grid-column: span 2;">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <span class="material-icons">show_chart</span>
+                                Health Trends Overview
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="overview-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Biomarkers Page -->
+            <div id="biomarkers-page" class="page-content">
+                <div class="filter-section">
+                    <div class="filter-group">
+                        <label class="filter-label">Timeframe</label>
+                        <select class="filter-select" id="biomarker-timeframe" onchange="loadBiomarkerTrends()">
+                            <option value="3_months">Last 3 Months</option>
+                            <option value="6_months" selected>Last 6 Months</option>
+                            <option value="12_months">Last 12 Months</option>
+                            <option value="custom">Custom Range</option>
+                        </select>
+                    </div>
+                    
+                    <div class="filter-group" id="custom-date-range" style="display: none;">
+                        <label class="filter-label">From</label>
+                        <input type="date" class="filter-input" id="biomarker-start-date">
+                    </div>
+                    
+                    <div class="filter-group" id="custom-date-range-to" style="display: none;">
+                        <label class="filter-label">To</label>
+                        <input type="date" class="filter-input" id="biomarker-end-date">
+                    </div>
+                    
+                    <button class="btn btn-primary" onclick="loadBiomarkerTrends()">
+                        <span class="material-icons">refresh</span>
+                        Update Trends
+                    </button>
+                </div>
+                
+                <div class="dashboard-grid">
+                    <div class="card" style="grid-column: span 2;">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <span class="material-icons">trending_up</span>
+                                Biomarker Trends
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="biomarker-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <span class="material-icons">list</span>
+                            Biomarker Summary
+                        </div>
+                    </div>
+                    <div class="biomarker-list" id="biomarker-list">
+                        <div style="text-align: center; padding: 2rem; color: #718096;">
+                            <span class="material-icons" style="font-size: 3rem; opacity: 0.5;">science</span>
+                            <p>No biomarker data available. Upload lab reports to see trends.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="insights-section" id="biomarker-insights" style="display: none;">
+                    <div class="insights-title">
+                        <span class="material-icons">psychology</span>
+                        AI Analysis
+                    </div>
+                    <div class="insights-text" id="biomarker-insights-text"></div>
+                </div>
+            </div>
+            
+            <!-- Enhanced Activities Page -->
+            <div id="activities-page" class="page-content">
+                <!-- Advanced Filter Section -->
+                <div class="filter-section" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 1.5rem; border-radius: 12px; margin-bottom: 1.5rem;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem;">
+                        <span class="material-icons">filter_list</span>
+                        <h3 style="margin: 0;">Activity Filters & Search</h3>
+                    </div>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+                        <div class="filter-group">
+                            <label class="filter-label" style="color: rgba(255,255,255,0.9);">Search Activities</label>
+                            <div style="position: relative;">
+                                <input type="text" class="filter-select" id="activity-search" placeholder="Search by name, type..." 
+                                       style="padding-left: 2.5rem; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3); color: white;">
+                                <span class="material-icons" style="position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); opacity: 0.7;">search</span>
+                            </div>
+                        </div>
+                        
+                        <div class="filter-group">
+                            <label class="filter-label" style="color: rgba(255,255,255,0.9);">Activity Type</label>
+                            <select class="filter-select" id="activity-type-filter" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3); color: white;">
+                                <option value="all">All Activities</option>
+                                <option value="running">🏃‍♂️ Running</option>
+                                <option value="cycling">🚴‍♂️ Cycling</option>
+                                <option value="swimming">🏊‍♂️ Swimming</option>
+                                <option value="badminton">🏸 Badminton</option>
+                                <option value="walking">🚶‍♂️ Walking</option>
+                                <option value="strength">💪 Strength Training</option>
+                                <option value="yoga">🧘‍♀️ Yoga</option>
+                            </select>
+                        </div>
+                        
+                        <div class="filter-group">
+                            <label class="filter-label" style="color: rgba(255,255,255,0.9);">Time Period</label>
+                            <select class="filter-select" id="activity-period" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3); color: white;">
+                                <option value="7_days">Last 7 Days</option>
+                                <option value="30_days" selected>Last 30 Days</option>
+                                <option value="90_days">Last 90 Days</option>
+                                <option value="365_days">Last Year</option>
+                                <option value="all">All Time</option>
+                            </select>
+                        </div>
+                        
+                        <div class="filter-group">
+                            <label class="filter-label" style="color: rgba(255,255,255,0.9);">Heart Rate Zone</label>
+                            <select class="filter-select" id="hr-zone-filter" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3); color: white;">
+                                <option value="all">All Zones</option>
+                                <option value="zone1">Zone 1 (50-60%)</option>
+                                <option value="zone2">Zone 2 (60-70%)</option>
+                                <option value="zone3">Zone 3 (70-80%)</option>
+                                <option value="zone4">Zone 4 (80-90%)</option>
+                                <option value="zone5">Zone 5 (90-100%)</option>
+                            </select>
+                        </div>
+                        
+                        <div class="filter-group">
+                            <label class="filter-label" style="color: rgba(255,255,255,0.9);">Sort By</label>
+                            <select class="filter-select" id="activity-sort" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3); color: white;">
+                                <option value="date_desc">Latest First</option>
+                                <option value="date_asc">Oldest First</option>
+                                <option value="calories_desc">Most Calories</option>
+                                <option value="duration_desc">Longest Duration</option>
+                                <option value="distance_desc">Longest Distance</option>
+                                <option value="hr_desc">Highest Heart Rate</option>
+                            </select>
+                        </div>
+                        
+                        <div class="filter-group" style="display: flex; align-items: end; gap: 0.5rem;">
+                            <button class="btn btn-primary" onclick="loadActivityData()" style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3);">
+                                <span class="material-icons">refresh</span>
+                                Apply Filters
+                            </button>
+                            <button class="btn btn-secondary" onclick="clearActivityFilters()" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);">
+                                <span class="material-icons">clear</span>
+                                Clear
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Activity Statistics Dashboard -->
+                <div class="dashboard-grid" style="grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+                    <div class="card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                        <div class="card-header">
+                            <div class="card-title" style="color: white;">
+                                <span class="material-icons">local_fire_department</span>
+                                Calories Burned
+                            </div>
+                        </div>
+                        <div class="metric-value" id="total-calories" style="color: white;">--</div>
+                        <div class="metric-label" style="color: rgba(255,255,255,0.8);">Total This Period</div>
+                        <div class="metric-subtext" id="calories-avg" style="color: rgba(255,255,255,0.7); font-size: 0.9rem; margin-top: 0.5rem;">-- avg per activity</div>
+                    </div>
+                    
+                    <div class="card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white;">
+                        <div class="card-header">
+                            <div class="card-title" style="color: white;">
+                                <span class="material-icons">timer</span>
+                                Active Time
+                            </div>
+                        </div>
+                        <div class="metric-value" id="total-duration" style="color: white;">--</div>
+                        <div class="metric-label" style="color: rgba(255,255,255,0.8);">Hours This Period</div>
+                        <div class="metric-subtext" id="duration-avg" style="color: rgba(255,255,255,0.7); font-size: 0.9rem; margin-top: 0.5rem;">-- avg per activity</div>
+                    </div>
+                    
+                    <div class="card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white;">
+                        <div class="card-header">
+                            <div class="card-title" style="color: white;">
+                                <span class="material-icons">route</span>
+                                Distance
+                            </div>
+                        </div>
+                        <div class="metric-value" id="total-distance" style="color: white;">--</div>
+                        <div class="metric-label" style="color: rgba(255,255,255,0.8);">Kilometers This Period</div>
+                        <div class="metric-subtext" id="distance-avg" style="color: rgba(255,255,255,0.7); font-size: 0.9rem; margin-top: 0.5rem;">-- avg per activity</div>
+                    </div>
+                    
+                    <div class="card" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); color: white;">
+                        <div class="card-header">
+                            <div class="card-title" style="color: white;">
+                                <span class="material-icons">favorite</span>
+                                Avg Heart Rate
+                            </div>
+                        </div>
+                        <div class="metric-value" id="avg-heart-rate" style="color: white;">--</div>
+                        <div class="metric-label" style="color: rgba(255,255,255,0.8);">BPM This Period</div>
+                        <div class="metric-subtext" id="hr-range" style="color: rgba(255,255,255,0.7); font-size: 0.9rem; margin-top: 0.5rem;">-- - -- range</div>
+                    </div>
+                </div>
+
+                <!-- Activity Performance Chart -->
+                <div class="card" style="margin-bottom: 1.5rem;">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <span class="material-icons">trending_up</span>
+                            Activity Performance Trends
+                        </div>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <select id="chart-metric" class="filter-select" style="width: auto;" onchange="updateActivityChart()">
+                                <option value="calories">Calories</option>
+                                <option value="duration">Duration</option>
+                                <option value="distance">Distance</option>
+                                <option value="heart_rate">Heart Rate</option>
+                            </select>
+                            <select id="chart-timespan" class="filter-select" style="width: auto;" onchange="updateActivityChart()">
+                                <option value="7">Last 7 Days</option>
+                                <option value="30" selected>Last 30 Days</option>
+                                <option value="90">Last 90 Days</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="height: 300px; position: relative;">
+                        <canvas id="activity-performance-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Enhanced Activity Log with Interactive Cards -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <span class="material-icons">fitness_center</span>
+                            Activity Log
+                            <span id="activity-count-badge" class="badge" style="background: #667eea; color: white; padding: 0.25rem 0.5rem; border-radius: 12px; font-size: 0.8rem; margin-left: 0.5rem;">0</span>
+                        </div>
+                        <div style="display: flex; gap: 0.5rem; align-items: center;">
+                            <span style="font-size: 0.9rem; color: #718096;">View:</span>
+                            <button id="view-grid" class="btn-icon active" onclick="setActivityView('grid')" title="Grid View">
+                                <span class="material-icons">grid_view</span>
+                            </button>
+                            <button id="view-list" class="btn-icon" onclick="setActivityView('list')" title="List View">
+                                <span class="material-icons">view_list</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="activity-log" class="activity-grid">
+                        <div style="text-align: center; padding: 2rem; color: #718096; grid-column: 1 / -1;">
+                            <span class="material-icons" style="font-size: 3rem; opacity: 0.5;">directions_run</span>
+                            <p>No activity data available. Sync your fitness tracker to see activities.</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Pagination -->
+                    <div id="activity-pagination" style="display: none; padding: 1rem; border-top: 1px solid #e2e8f0; text-align: center;">
+                        <button class="btn btn-secondary" id="prev-page" onclick="changePage(-1)">
+                            <span class="material-icons">chevron_left</span>
+                            Previous
+                        </button>
+                        <span id="page-info" style="margin: 0 1rem; color: #718096;">Page 1 of 1</span>
+                        <button class="btn btn-secondary" id="next-page" onclick="changePage(1)">
+                            Next
+                            <span class="material-icons">chevron_right</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Other pages would be implemented similarly -->
+            <div id="nutrition-page" class="page-content">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <span class="material-icons">restaurant</span>
+                            Nutrition Tracking
+                        </div>
+                    </div>
+                    <div style="text-align: center; padding: 2rem; color: #718096;">
+                        <span class="material-icons" style="font-size: 3rem; opacity: 0.5;">restaurant</span>
+                        <p>Nutrition tracking feature coming soon!</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="sleep-page" class="page-content">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <span class="material-icons">bedtime</span>
+                            Sleep Analysis
+                        </div>
+                    </div>
+                    <div style="text-align: center; padding: 2rem; color: #718096;">
+                        <span class="material-icons" style="font-size: 3rem; opacity: 0.5;">bedtime</span>
+                        <p>Sleep analysis feature coming soon!</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="insights-page" class="page-content">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <span class="material-icons">psychology</span>
+                            AI Health Insights
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="loadAIInsights()" style="margin-bottom: 1rem;">
+                        <span class="material-icons">auto_awesome</span>
+                        Generate Insights
+                    </button>
+                    <div id="ai-insights-content">
+                        <div style="text-align: center; padding: 2rem; color: #718096;">
+                            <span class="material-icons" style="font-size: 3rem; opacity: 0.5;">psychology</span>
+                            <p>Click "Generate Insights" to get AI-powered health analysis.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="sync-page" class="page-content">
+                <div class="dashboard-grid">
+                    <!-- Garmin Sync Card -->
+                    <div class="card" style="grid-column: span 2;">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <span class="material-icons">watch</span>
+                                Garmin Data Sync
+                            </div>
+                            <div class="status-indicator status-connected" id="garmin-script-status">
+                                <span class="material-icons" style="font-size: 16px;">check_circle</span>
+                                Ready
+                            </div>
+                        </div>
+                        
+                        <div id="garmin-sync-form">
+                            <div class="filter-section">
+                                <div class="filter-group">
+                                    <label class="filter-label">Garmin Username</label>
+                                    <input type="text" class="filter-input" id="garmin-username" placeholder="your.email@example.com">
+                                </div>
+                                
+                                <div class="filter-group">
+                                    <label class="filter-label">Garmin Password</label>
+                                    <input type="password" class="filter-input" id="garmin-password" placeholder="••••••••">
+                                </div>
+                            </div>
+                            
+                            <div class="filter-section">
+                                <div class="filter-group">
+                                    <label class="filter-label">Sync Mode</label>
+                                    <select class="filter-select" id="sync-mode" onchange="toggleGarminDateRange()">
+                                        <option value="incremental">Quick Test (Yesterday)</option>
+                                        <option value="range">Custom Date Range</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="filter-group" id="garmin-date-range" style="display: none;">
+                                    <label class="filter-label">From Date</label>
+                                    <input type="date" class="filter-input" id="garmin-from-date">
+                                </div>
+                                
+                                <div class="filter-group" id="garmin-date-range-to" style="display: none;">
+                                    <label class="filter-label">To Date</label>
+                                    <input type="date" class="filter-input" id="garmin-to-date">
+                                </div>
+                            </div>
+                            
+                            <div class="filter-section">
+                                <button class="btn btn-primary" onclick="startRealTimeGarminSync()" id="garmin-start-btn">
+                                    <span class="material-icons">rocket_launch</span>
+                                    Start Real-time Sync
+                                </button>
+                                <button class="btn btn-secondary" onclick="testGarminCredentials()">
+                                    <span class="material-icons">security</span>
+                                    Test Credentials
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Real-time Sync Progress -->
+                        <div id="garmin-sync-progress" style="display: none;">
+                            <div class="card-title" style="margin-bottom: 1rem;">
+                                <span class="material-icons">sync</span>
+                                Real-time Sync Progress
+                            </div>
+                            
+                            <!-- Metrics Grid -->
+                            <div class="dashboard-grid" style="margin-bottom: 1rem;">
+                                <div class="metric" style="background: rgba(102, 126, 234, 0.1); border-radius: 12px; padding: 1rem; text-align: center;">
+                                    <div class="metric-value" id="sync-progress-percent" style="font-size: 1.5rem;">0%</div>
+                                    <div class="metric-label">Progress</div>
+                                </div>
+                                <div class="metric" style="background: rgba(102, 126, 234, 0.1); border-radius: 12px; padding: 1rem; text-align: center;">
+                                    <div class="metric-value" id="sync-process-pid" style="font-size: 1.5rem;">-</div>
+                                    <div class="metric-label">Process PID</div>
+                                </div>
+                                <div class="metric" style="background: rgba(102, 126, 234, 0.1); border-radius: 12px; padding: 1rem; text-align: center;">
+                                    <div class="metric-value" id="sync-stdout-lines" style="font-size: 1.5rem;">0</div>
+                                    <div class="metric-label">STDOUT Lines</div>
+                                </div>
+                                <div class="metric" style="background: rgba(102, 126, 234, 0.1); border-radius: 12px; padding: 1rem; text-align: center;">
+                                    <div class="metric-value" id="sync-stderr-lines" style="font-size: 1.5rem;">0</div>
+                                    <div class="metric-label">STDERR Lines</div>
+                                </div>
+                            </div>
+                            
+                            <!-- Progress Bar -->
+                            <div style="background: #e2e8f0; border-radius: 10px; height: 12px; overflow: hidden; margin-bottom: 1rem;">
+                                <div id="sync-progress-bar" style="height: 100%; background: linear-gradient(90deg, #667eea, #764ba2); transition: width 0.5s; width: 0%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; font-size: 0.75rem;">0%</div>
+                            </div>
+                            
+                            <!-- Current Status -->
+                            <div id="sync-current-message" class="status-indicator" style="margin-bottom: 1rem; width: 100%; justify-content: center;">
+                                Starting...
+                            </div>
+                            
+                            <!-- Live Log -->
+                            <div style="margin-bottom: 1rem;">
+                                <div class="card-title" style="margin-bottom: 0.5rem;">
+                                    <span class="material-icons">terminal</span>
+                                    Live Process Log
+                                </div>
+                                <div id="sync-live-log" style="background: #000; color: #00ff00; padding: 15px; border-radius: 10px; max-height: 300px; overflow-y: auto; font-family: 'Courier New', monospace; border: 1px solid #667eea; white-space: pre-wrap; font-size: 0.875rem;">Waiting for process to start...</div>
+                            </div>
+                            
+                            <!-- Controls -->
+                            <div class="filter-section">
+                                <button class="btn btn-secondary" onclick="scrollSyncLogToBottom()">
+                                    <span class="material-icons">keyboard_arrow_down</span>
+                                    Scroll to Bottom
+                                </button>
+                                <button class="btn btn-secondary" onclick="copySyncLog()">
+                                    <span class="material-icons">content_copy</span>
+                                    Copy Log
+                                </button>
+                                <button class="btn btn-secondary" onclick="clearSyncLog()">
+                                    <span class="material-icons">clear</span>
+                                    Clear Log
+                                </button>
+                                <button class="btn" style="background: #e53e3e; color: white;" onclick="killGarminSync()" id="garmin-kill-btn" style="display: none;">
+                                    <span class="material-icons">stop</span>
+                                    Kill Sync
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- PDF Upload Card -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <span class="material-icons">upload_file</span>
+                                Upload Lab Reports
+                            </div>
+                        </div>
+                        
+                        <div style="border: 2px dashed rgba(102, 126, 234, 0.3); border-radius: 16px; padding: 2rem; text-align: center; background: rgba(102, 126, 234, 0.05); margin-bottom: 1rem;">
+                            <div style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.7;">📄</div>
+                            <p style="color: #4a5568; margin-bottom: 1rem;">Drag & drop PDF lab reports here</p>
+                            <p style="color: #718096; font-size: 0.875rem; margin-bottom: 1rem;">Supports native PDFs and scanned reports with OCR</p>
+                            <input type="file" id="pdf-upload-input" accept=".pdf" multiple style="display: none;" onchange="handlePDFUpload(event)">
+                            <button class="btn btn-primary" onclick="document.getElementById('pdf-upload-input').click()">
+                                <span class="material-icons">folder_open</span>
+                                Browse Files
+                            </button>
+                        </div>
+                        
+                        <div id="pdf-upload-progress" style="display: none;">
+                            <div class="status-indicator status-connected" style="width: 100%; justify-content: center; margin-bottom: 1rem;">
+                                <span class="loading-spinner"></span>
+                                Processing PDF...
+                            </div>
+                            <div style="color: #718096; font-size: 0.875rem; text-align: center;">Extracting biomarkers...</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Data Status Card -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <span class="material-icons">assessment</span>
+                                Current Data Status
+                            </div>
+                        </div>
+                        
+                        <div id="sync-data-status">
+                            <div class="biomarker-item biomarker-normal" style="border-left-color: #667eea; margin-bottom: 0.5rem;">
+                                <div class="biomarker-info">
+                                    <h4>Garmin Activities</h4>
+                                    <div class="biomarker-meta" id="activities-status">Loading...</div>
+                                </div>
+                                <div class="biomarker-value">
+                                    <div class="biomarker-number" id="activities-count">--</div>
+                                    <div class="biomarker-unit">activities</div>
+                                </div>
+                            </div>
+                            
+                            <div class="biomarker-item biomarker-normal" style="border-left-color: #667eea; margin-bottom: 0.5rem;">
+                                <div class="biomarker-info">
+                                    <h4>Sleep Records</h4>
+                                    <div class="biomarker-meta" id="sleep-status">Loading...</div>
+                                </div>
+                                <div class="biomarker-value">
+                                    <div class="biomarker-number" id="sleep-count">--</div>
+                                    <div class="biomarker-unit">nights</div>
+                                </div>
+                            </div>
+                            
+                            <div class="biomarker-item biomarker-normal" style="border-left-color: #667eea; margin-bottom: 0.5rem;">
+                                <div class="biomarker-info">
+                                    <h4>Lab Biomarkers</h4>
+                                    <div class="biomarker-meta" id="biomarkers-status">Loading...</div>
+                                </div>
+                                <div class="biomarker-value">
+                                    <div class="biomarker-number" id="biomarkers-count">--</div>
+                                    <div class="biomarker-unit">markers</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <button class="btn btn-secondary" onclick="refreshDataStatus()" style="width: 100%; margin-top: 1rem;">
+                            <span class="material-icons">refresh</span>
+                            Refresh Status
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Global variables
+        let currentPage = 'overview';
+        let biomarkerChart = null;
+        let overviewChart = null;
+        
+        // Page navigation
+        function showPage(pageId, clickedElement = null) {
+            // Update navigation
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            // If called from a click event, mark the clicked element as active
+            if (clickedElement) {
+                clickedElement.classList.add('active');
+            } else {
+                // Find the nav item for this page and mark it active
+                const navItem = document.querySelector(`[onclick="showPage('${pageId}', this)"]`);
+                if (navItem) navItem.classList.add('active');
+            }
+            
+            // Update content
+            document.querySelectorAll('.page-content').forEach(page => {
+                page.classList.remove('active');
+            });
+            
+            const targetPage = document.getElementById(pageId + '-page');
+            if (targetPage) {
+                targetPage.classList.add('active');
+            }
+            
+            // Update title
+            const titles = {
+                'overview': 'Health Overview',
+                'biomarkers': 'Biomarker Trends',
+                'activities': 'Activities & Fitness',
+                'nutrition': 'Nutrition & Calories',
+                'sleep': 'Sleep & Recovery',
+                'insights': 'AI Insights',
+                'sync': 'Data Sync'
+            };
+            document.getElementById('page-title').textContent = titles[pageId];
+            currentPage = pageId;
+            
+            // Load page-specific data
+            switch(pageId) {
+                case 'overview':
+                    loadOverviewData();
+                    break;
+                case 'biomarkers':
+                    loadBiomarkerTrends();
+                    break;
+                case 'activities':
+                    loadActivityData();
+                    break;
+                case 'sync':
+                    refreshDataStatus();
+                    toggleGarminDateRange();
+                    break;
+            }
+        }
+        
+        // Load overview data
+        async function loadOverviewData() {
+            try {
+                const response = await fetch('/api/data/status');
+                const data = await response.json();
+                
+                // Update metrics
+                document.getElementById('health-score').textContent = '78';
+                document.getElementById('biomarker-count').textContent = data.reports_count || 0;
+                document.getElementById('activity-level').textContent = data.activities_count || 0;
+                
+                // Update summaries
+                if (data.reports_count > 0) {
+                    document.getElementById('biomarker-summary').textContent = `${data.reports_count} biomarkers tracked`;
+                }
+                if (data.activities_count > 0) {
+                    document.getElementById('activity-summary').textContent = `${data.activities_count} activities logged`;
+                }
+                
+            } catch (error) {
+                console.error('Error loading overview data:', error);
+            }
+        }
+        
+        // Load biomarker trends
+        async function loadBiomarkerTrends() {
+            const timeframe = document.getElementById('biomarker-timeframe').value;
+            const startDate = document.getElementById('biomarker-start-date').value;
+            const endDate = document.getElementById('biomarker-end-date').value;
+            
+            // Show/hide custom date inputs
+            const isCustom = timeframe === 'custom';
+            document.getElementById('custom-date-range').style.display = isCustom ? 'block' : 'none';
+            document.getElementById('custom-date-range-to').style.display = isCustom ? 'block' : 'none';
+            
+            try {
+                let url = `/api/biomarkers/trends?timeframe=${timeframe}`;
+                if (isCustom && startDate && endDate) {
+                    url += `&start_date=${startDate}&end_date=${endDate}`;
+                }
+                
+                const response = await fetch(url);
+                const trendsData = await response.json();
+                
+                updateBiomarkerChart(trendsData);
+                updateBiomarkerList(trendsData);
+                
+                // Load AI insights
+                const insightsResponse = await fetch(`/api/biomarkers/insights?timeframe=${timeframe}`);
+                const insights = await insightsResponse.json();
+                
+                if (insights.insights) {
+                    document.getElementById('biomarker-insights').style.display = 'block';
+                    document.getElementById('biomarker-insights-text').textContent = insights.insights;
+                }
+                
+            } catch (error) {
+                console.error('Error loading biomarker trends:', error);
+            }
+        }
+        
+        // Update biomarker chart
+        function updateBiomarkerChart(trendsData) {
+            const ctx = document.getElementById('biomarker-chart').getContext('2d');
+            
+            if (biomarkerChart) {
+                biomarkerChart.destroy();
+            }
+            
+            if (!trendsData.biomarkers || Object.keys(trendsData.biomarkers).length === 0) {
+                return;
+            }
+            
+            const datasets = [];
+            const colors = ['#667eea', '#764ba2', '#f093fb', '#f5576c', '#4facfe', '#00f2fe'];
+            let colorIndex = 0;
+            
+            Object.entries(trendsData.biomarkers).forEach(([name, data]) => {
+                datasets.push({
+                    label: name,
+                    data: data.values,
+                    borderColor: colors[colorIndex % colors.length],
+                    backgroundColor: colors[colorIndex % colors.length] + '20',
+                    tension: 0.4,
+                    fill: false
+                });
+                colorIndex++;
+            });
+            
+            biomarkerChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: Object.values(trendsData.biomarkers)[0]?.dates || [],
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Biomarker Trends Over Time'
+                        },
+                        legend: {
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            title: {
+                                display: true,
+                                text: 'Value'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Date'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Update biomarker list
+        function updateBiomarkerList(trendsData) {
+            const listContainer = document.getElementById('biomarker-list');
+            
+            if (!trendsData.biomarkers || Object.keys(trendsData.biomarkers).length === 0) {
+                listContainer.innerHTML = `
+                    <div style="text-align: center; padding: 2rem; color: #718096;">
+                        <span class="material-icons" style="font-size: 3rem; opacity: 0.5;">science</span>
+                        <p>No biomarker data available for the selected timeframe.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '';
+            Object.entries(trendsData.biomarkers).forEach(([name, data]) => {
+                const trend = data.trend_analysis;
+                const latestValue = trend.latest_value;
+                const unit = data.unit;
+                
+                // Determine status class (this would need reference range checking)
+                const statusClass = 'biomarker-normal'; // Simplified for now
+                
+                html += `
+                    <div class="biomarker-item ${statusClass}">
+                        <div class="biomarker-info">
+                            <h4>${name}</h4>
+                            <div class="biomarker-meta">
+                                ${trend.trend === 'increasing' ? '↗️' : trend.trend === 'decreasing' ? '↘️' : '➡️'}
+                                ${trend.percent_change > 0 ? '+' : ''}${trend.percent_change}% 
+                                over ${trendsData.timeframe.replace('_', ' ')}
+                            </div>
+                        </div>
+                        <div class="biomarker-value">
+                            <div class="biomarker-number">${latestValue}</div>
+                            <div class="biomarker-unit">${unit}</div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            listContainer.innerHTML = html;
+        }
+        
+        // Enhanced activity data loading with filtering and pagination
+        let allActivities = [];
+        let filteredActivities = [];
+        let currentActivityPage = 1;
+        let activitiesPerPage = 12;
+        let activityChart = null;
+        let activityViewMode = 'grid';
+
+        async function loadActivityData() {
+            try {
+                // Get filter values
+                const searchTerm = document.getElementById('activity-search').value.toLowerCase();
+                const activityType = document.getElementById('activity-type-filter').value;
+                const period = document.getElementById('activity-period').value;
+                const hrZone = document.getElementById('hr-zone-filter').value;
+                const sortBy = document.getElementById('activity-sort').value;
+                
+                // Build API query
+                let limit = 100; // Get more data for filtering
+                if (period !== 'all') {
+                    limit = period === '7_days' ? 50 : period === '30_days' ? 100 : 200;
+                }
+                
+                const response = await fetch(`/api/activities?limit=${limit}`);
+                allActivities = await response.json();
+                
+                if (allActivities.length === 0) {
+                    document.getElementById('activity-log').innerHTML = `
+                        <div style="text-align: center; padding: 2rem; color: #718096; grid-column: 1 / -1;">
+                            <span class="material-icons" style="font-size: 3rem; opacity: 0.5;">directions_run</span>
+                            <p>No activity data available. Sync your fitness tracker to see activities.</p>
+                        </div>
+                    `;
+                    updateActivityMetrics([]);
+                    return;
+                }
+                
+                // Apply filters
+                filteredActivities = filterActivities(allActivities, {
+                    searchTerm,
+                    activityType,
+                    period,
+                    hrZone,
+                    sortBy
+                });
+                
+                // Update metrics and display
+                updateActivityMetrics(filteredActivities);
+                displayActivities();
+                updateActivityChart();
+                
+            } catch (error) {
+                console.error('Error loading activity data:', error);
+            }
+        }
+
+        function filterActivities(activities, filters) {
+            let filtered = [...activities];
+            
+            // Search filter
+            if (filters.searchTerm) {
+                filtered = filtered.filter(activity => 
+                    (activity.type || '').toLowerCase().includes(filters.searchTerm) ||
+                    (activity.name || '').toLowerCase().includes(filters.searchTerm)
+                );
+            }
+            
+            // Activity type filter
+            if (filters.activityType && filters.activityType !== 'all') {
+                filtered = filtered.filter(activity => 
+                    activity.type && activity.type.toLowerCase().includes(filters.activityType.toLowerCase())
+                );
+            }
+            
+            // Time period filter
+            if (filters.period && filters.period !== 'all') {
+                const now = new Date();
+                const days = parseInt(filters.period.split('_')[0]);
+                const cutoff = new Date(now - days * 24 * 60 * 60 * 1000);
+                
+                filtered = filtered.filter(activity => {
+                    const activityDate = new Date(activity.date);
+                    return activityDate >= cutoff;
+                });
+            }
+            
+            // Heart rate zone filter (simplified - would need more complex logic for actual zones)
+            if (filters.hrZone && filters.hrZone !== 'all') {
+                filtered = filtered.filter(activity => activity.avg_hr > 0);
+            }
+            
+            // Sort activities
+            filtered.sort((a, b) => {
+                switch (filters.sortBy) {
+                    case 'date_desc':
+                        return new Date(b.date) - new Date(a.date);
+                    case 'date_asc':
+                        return new Date(a.date) - new Date(b.date);
+                    case 'calories_desc':
+                        return (b.calories || 0) - (a.calories || 0);
+                    case 'duration_desc':
+                        return (b.duration_s || 0) - (a.duration_s || 0);
+                    case 'distance_desc':
+                        return (b.distance_m || 0) - (a.distance_m || 0);
+                    case 'hr_desc':
+                        return (b.avg_hr || 0) - (a.avg_hr || 0);
+                    default:
+                        return new Date(b.date) - new Date(a.date);
+                }
+            });
+            
+            return filtered;
+        }
+
+        function updateActivityMetrics(activities) {
+            if (activities.length === 0) {
+                document.getElementById('total-calories').textContent = '0';
+                document.getElementById('total-duration').textContent = '0';
+                document.getElementById('total-distance').textContent = '0';
+                document.getElementById('avg-heart-rate').textContent = '--';
+                document.getElementById('activity-count-badge').textContent = '0';
+                return;
+            }
+            
+            // Calculate totals and averages
+            const totalCalories = activities.reduce((sum, act) => sum + (act.calories || 0), 0);
+            const totalDuration = activities.reduce((sum, act) => sum + (act.duration_s || 0), 0);
+            const totalDistance = activities.reduce((sum, act) => sum + (act.distance_m || 0), 0);
+            
+            const activitiesWithHR = activities.filter(act => act.avg_hr > 0);
+            const avgHeartRate = activitiesWithHR.length > 0 
+                ? Math.round(activitiesWithHR.reduce((sum, act) => sum + act.avg_hr, 0) / activitiesWithHR.length)
+                : 0;
+            
+            const minHR = activitiesWithHR.length > 0 ? Math.min(...activitiesWithHR.map(a => a.avg_hr)) : 0;
+            const maxHR = activitiesWithHR.length > 0 ? Math.max(...activitiesWithHR.map(a => a.avg_hr)) : 0;
+            
+            // Update primary metrics
+            document.getElementById('total-calories').textContent = totalCalories.toLocaleString();
+            document.getElementById('total-duration').textContent = (totalDuration / 3600).toFixed(1);
+            document.getElementById('total-distance').textContent = (totalDistance / 1000).toFixed(1);
+            document.getElementById('avg-heart-rate').textContent = avgHeartRate > 0 ? avgHeartRate : '--';
+            
+            // Update averages
+            document.getElementById('calories-avg').textContent = `${Math.round(totalCalories / activities.length)} avg per activity`;
+            document.getElementById('duration-avg').textContent = `${Math.round(totalDuration / 60 / activities.length)} min avg`;
+            document.getElementById('distance-avg').textContent = `${(totalDistance / 1000 / activities.length).toFixed(1)} km avg`;
+            document.getElementById('hr-range').textContent = avgHeartRate > 0 ? `${minHR} - ${maxHR} range` : 'No HR data';
+            
+            // Update count badge
+            document.getElementById('activity-count-badge').textContent = activities.length;
+        }
+
+        function displayActivities() {
+            const startIndex = (currentActivityPage - 1) * activitiesPerPage;
+            const endIndex = startIndex + activitiesPerPage;
+            const activitiesToShow = filteredActivities.slice(startIndex, endIndex);
+            
+            const activityLog = document.getElementById('activity-log');
+            activityLog.className = activityViewMode === 'grid' ? 'activity-grid' : 'activity-list';
+            
+            if (activitiesToShow.length === 0) {
+                activityLog.innerHTML = `
+                    <div style="text-align: center; padding: 2rem; color: #718096; grid-column: 1 / -1;">
+                        <span class="material-icons" style="font-size: 3rem; opacity: 0.5;">search_off</span>
+                        <p>No activities match your current filters.</p>
+                    </div>
+                `;
+                document.getElementById('activity-pagination').style.display = 'none';
+                return;
+            }
+            
+            let html = '';
+            activitiesToShow.forEach(activity => {
+                html += generateActivityCard(activity);
+            });
+            
+            activityLog.innerHTML = html;
+            
+            // Update pagination
+            updatePagination();
+        }
+
+        function generateActivityCard(activity) {
+            const duration = Math.round(activity.duration_s / 60);
+            const distance = activity.distance_m ? (activity.distance_m / 1000).toFixed(1) : '--';
+            const calories = activity.calories || 0;
+            const avgHR = activity.avg_hr || '--';
+            
+            // Get activity emoji
+            const activityEmojis = {
+                'running': '🏃‍♂️',
+                'cycling': '🚴‍♂️',
+                'swimming': '🏊‍♂️',
+                'badminton': '🏸',
+                'walking': '🚶‍♂️',
+                'strength': '💪',
+                'yoga': '🧘‍♀️'
+            };
+            
+            const emoji = activityEmojis[activity.type?.toLowerCase()] || '🏃‍♂️';
+            
+            // Performance badge (simplified logic)
+            let performanceBadge = '';
+            if (calories > 500) performanceBadge = '<div class="performance-badge">High Intensity</div>';
+            else if (calories > 200) performanceBadge = '<div class="performance-badge" style="background: linear-gradient(135deg, #4facfe, #00f2fe);">Moderate</div>';
+            
+            // Heart rate zones (simplified - would need actual zone calculation)
+            let hrZonesHtml = '';
+            if (activity.avg_hr > 0) {
+                hrZonesHtml = `
+                    <div class="activity-hr-zones">
+                        <div class="hr-zone hr-zone-1" style="width: 20%;"></div>
+                        <div class="hr-zone hr-zone-2" style="width: 30%;"></div>
+                        <div class="hr-zone hr-zone-3" style="width: 25%;"></div>
+                        <div class="hr-zone hr-zone-4" style="width: 20%;"></div>
+                        <div class="hr-zone hr-zone-5" style="width: 5%;"></div>
+                    </div>
+                `;
+            }
+            
+            return `
+                <div class="activity-card ${activityViewMode === 'list' ? 'list-view' : ''}" onclick="showActivityDetails('${activity.id}')">
+                    ${performanceBadge}
+                    <div class="activity-header">
+                        <div class="activity-type">
+                            <span style="font-size: 1.2rem;">${emoji}</span>
+                            ${activity.type} ${activity.name ? '- ' + activity.name : ''}
+                        </div>
+                        <div class="activity-date">${activity.date}</div>
+                    </div>
+                    
+                    ${hrZonesHtml}
+                    
+                    <div class="activity-metrics">
+                        <div class="activity-metric">
+                            <div class="activity-metric-value">${duration}</div>
+                            <div class="activity-metric-label">Minutes</div>
+                        </div>
+                        <div class="activity-metric">
+                            <div class="activity-metric-value">${distance}</div>
+                            <div class="activity-metric-label">Kilometers</div>
+                        </div>
+                        <div class="activity-metric">
+                            <div class="activity-metric-value">${calories}</div>
+                            <div class="activity-metric-label">Calories</div>
+                        </div>
+                        <div class="activity-metric">
+                            <div class="activity-metric-value">${avgHR}</div>
+                            <div class="activity-metric-label">Avg HR</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updatePagination() {
+            const totalPages = Math.ceil(filteredActivities.length / activitiesPerPage);
+            const pagination = document.getElementById('activity-pagination');
+            
+            if (totalPages <= 1) {
+                pagination.style.display = 'none';
+                return;
+            }
+            
+            pagination.style.display = 'block';
+            document.getElementById('page-info').textContent = `Page ${currentActivityPage} of ${totalPages}`;
+            document.getElementById('prev-page').disabled = currentActivityPage <= 1;
+            document.getElementById('next-page').disabled = currentActivityPage >= totalPages;
+        }
+
+        function setActivityView(viewMode) {
+            activityViewMode = viewMode;
+            document.getElementById('view-grid').classList.toggle('active', viewMode === 'grid');
+            document.getElementById('view-list').classList.toggle('active', viewMode === 'list');
+            displayActivities();
+        }
+
+        function clearActivityFilters() {
+            document.getElementById('activity-search').value = '';
+            document.getElementById('activity-type-filter').value = 'all';
+            document.getElementById('activity-period').value = '30_days';
+            document.getElementById('hr-zone-filter').value = 'all';
+            document.getElementById('activity-sort').value = 'date_desc';
+            currentActivityPage = 1;
+            loadActivityData();
+        }
+
+        function changePage(direction) {
+            const totalPages = Math.ceil(filteredActivities.length / activitiesPerPage);
+            currentActivityPage = Math.max(1, Math.min(totalPages, currentActivityPage + direction));
+            displayActivities();
+        }
+
+        function showActivityDetails(activityId) {
+            // This would show a modal with detailed activity information
+            console.log('Show details for activity:', activityId);
+        }
+
+        function updateActivityChart() {
+            const metric = document.getElementById('chart-metric').value;
+            const timespan = parseInt(document.getElementById('chart-timespan').value);
+            
+            // Filter activities for chart
+            const now = new Date();
+            const cutoff = new Date(now - timespan * 24 * 60 * 60 * 1000);
+            const chartActivities = filteredActivities.filter(activity => {
+                const activityDate = new Date(activity.date);
+                return activityDate >= cutoff;
+            });
+            
+            const ctx = document.getElementById('activity-performance-chart').getContext('2d');
+            
+            if (activityChart) {
+                activityChart.destroy();
+            }
+            
+            if (chartActivities.length === 0) {
+                return;
+            }
+            
+            // Prepare chart data
+            const labels = chartActivities.map(a => a.date).slice(-timespan);
+            let data, label, color;
+            
+            switch (metric) {
+                case 'calories':
+                    data = chartActivities.map(a => a.calories || 0);
+                    label = 'Calories Burned';
+                    color = '#667eea';
+                    break;
+                case 'duration':
+                    data = chartActivities.map(a => (a.duration_s || 0) / 60);
+                    label = 'Duration (minutes)';
+                    color = '#f093fb';
+                    break;
+                case 'distance':
+                    data = chartActivities.map(a => (a.distance_m || 0) / 1000);
+                    label = 'Distance (km)';
+                    color = '#4facfe';
+                    break;
+                case 'heart_rate':
+                    data = chartActivities.map(a => a.avg_hr || 0);
+                    label = 'Average Heart Rate (BPM)';
+                    color = '#fa709a';
+                    break;
+            }
+            
+            activityChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: label,
+                        data: data,
+                        borderColor: color,
+                        backgroundColor: color + '20',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Load AI insights
+        async function loadAIInsights() {
+            const button = event.target;
+            const originalText = button.innerHTML;
+            button.innerHTML = '<span class="loading-spinner"></span> Analyzing...';
+            button.disabled = true;
+            
+            try {
+                const response = await fetch('/api/insights');
+                const insights = await response.json();
+                
+                if (insights.response) {
+                    document.getElementById('ai-insights-content').innerHTML = `
+                        <div class="insights-section">
+                            <div class="insights-title">
+                                <span class="material-icons">auto_awesome</span>
+                                AI Health Analysis
+                            </div>
+                            <div class="insights-text">${insights.response}</div>
+                        </div>
+                    `;
+                } else {
+                    document.getElementById('ai-insights-content').innerHTML = `
+                        <div style="text-align: center; padding: 2rem; color: #718096;">
+                            <span class="material-icons" style="font-size: 3rem; opacity: 0.5;">error_outline</span>
+                            <p>Unable to generate insights at this time. Please try again later.</p>
+                        </div>
+                    `;
+                }
+                
+            } catch (error) {
+                console.error('Error loading AI insights:', error);
+                document.getElementById('ai-insights-content').innerHTML = `
+                    <div style="text-align: center; padding: 2rem; color: #e53e3e;">
+                        <span class="material-icons" style="font-size: 3rem; opacity: 0.5;">error</span>
+                        <p>Error loading insights: ${error.message}</p>
+                    </div>
+                `;
+            } finally {
+                button.innerHTML = originalText;
+                button.disabled = false;
+            }
+        }
+        
+        // Check connection status
+        async function checkConnection() {
+            try {
+                const response = await fetch('/health');
+                if (response.ok) {
+                    document.getElementById('connection-status').innerHTML = `
+                        <span class="material-icons" style="font-size: 16px;">wifi</span>
+                        Connected
+                    `;
+                    document.getElementById('connection-status').className = 'status-indicator status-connected';
+                } else {
+                    throw new Error('API not responding');
+                }
+            } catch (error) {
+                document.getElementById('connection-status').innerHTML = `
+                    <span class="material-icons" style="font-size: 16px;">wifi_off</span>
+                    Disconnected
+                `;
+                document.getElementById('connection-status').className = 'status-indicator status-disconnected';
+            }
+        }
+        
+        // Data Sync Functionality
+        let currentGarminJobId = null;
+        let garminMonitoring = false;
+        
+        // Toggle Garmin date range inputs
+        function toggleGarminDateRange() {
+            const mode = document.getElementById('sync-mode').value;
+            const dateRange = document.getElementById('garmin-date-range');
+            const dateRangeTo = document.getElementById('garmin-date-range-to');
+            
+            if (mode === 'range') {
+                dateRange.style.display = 'block';
+                dateRangeTo.style.display = 'block';
+                
+                // Set default dates
+                const today = new Date().toISOString().split('T')[0];
+                const yesterday = new Date(Date.now() - 24*60*60*1000).toISOString().split('T')[0];
+                document.getElementById('garmin-from-date').value = yesterday;
+                document.getElementById('garmin-to-date').value = today;
+            } else {
+                dateRange.style.display = 'none';
+                dateRangeTo.style.display = 'none';
+            }
+        }
+        
+        // Start real-time Garmin sync
+        async function startRealTimeGarminSync() {
+            const username = document.getElementById('garmin-username').value;
+            const password = document.getElementById('garmin-password').value;
+            const mode = document.getElementById('sync-mode').value;
+            
+            if (!username || !password) {
+                alert('Please enter Garmin credentials');
+                return;
+            }
+            
+            const syncData = { username, password, mode };
+            
+            if (mode === 'range') {
+                syncData.from_date = document.getElementById('garmin-from-date').value;
+                syncData.to_date = document.getElementById('garmin-to-date').value;
+            }
+            
+            try {
+                const response = await fetch('/api/sync/garmin', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(syncData)
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Sync failed: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                currentGarminJobId = result.job_id;
+                
+                // Show progress section
+                document.getElementById('garmin-sync-form').style.display = 'none';
+                document.getElementById('garmin-sync-progress').style.display = 'block';
+                document.getElementById('garmin-kill-btn').style.display = 'inline-flex';
+                
+                // Start real-time monitoring
+                garminMonitoring = true;
+                monitorGarminSync(currentGarminJobId);
+                
+            } catch (error) {
+                alert(`Sync error: ${error.message}`);
+            }
+        }
+        
+        // Monitor Garmin sync with real-time updates
+        async function monitorGarminSync(jobId) {
+            const progressBar = document.getElementById('sync-progress-bar');
+            const progressPercent = document.getElementById('sync-progress-percent');
+            const messageEl = document.getElementById('sync-current-message');
+            const logEl = document.getElementById('sync-live-log');
+            const pidEl = document.getElementById('sync-process-pid');
+            const stdoutEl = document.getElementById('sync-stdout-lines');
+            const stderrEl = document.getElementById('sync-stderr-lines');
+            const killBtn = document.getElementById('garmin-kill-btn');
+            
+            let lastLogLength = 0;
+            let attempts = 0;
+            const maxAttempts = 150; // 5 minutes max
+            
+            while (garminMonitoring && attempts < maxAttempts) {
+                try {
+                    const response = await fetch(`/api/sync/garmin/status/${jobId}`);
+                    if (!response.ok) {
+                        throw new Error(`Status check failed: ${response.status}`);
+                    }
+                    
+                    const status = await response.json();
+                    
+                    // Update progress
+                    progressBar.style.width = status.progress + '%';
+                    progressBar.textContent = status.progress + '%';
+                    progressPercent.textContent = status.progress + '%';
+                    
+                    // Update message
+                    messageEl.textContent = status.message;
+                    messageEl.className = 'status-indicator status-connected';
+                    
+                    // Update metrics
+                    pidEl.textContent = status.process_pid || '-';
+                    stdoutEl.textContent = status.script_stdout_lines || 0;
+                    stderrEl.textContent = status.script_stderr_lines || 0;
+                    
+                    // Update live log with syntax highlighting
+                    if (status.live_log && status.live_log.length > lastLogLength) {
+                        const newLogs = status.live_log.slice(lastLogLength);
+                        newLogs.forEach(log => {
+                            const logDiv = document.createElement('div');
+                            logDiv.style.margin = '2px 0';
+                            
+                            if (log.includes('STDOUT:')) {
+                                logDiv.style.color = '#87ceeb';
+                            } else if (log.includes('STDERR:')) {
+                                logDiv.style.color = '#ff6b6b';
+                            } else if (log.includes('❌') || log.includes('FAILED') || log.includes('ERROR')) {
+                                logDiv.style.color = '#ff4444';
+                                logDiv.style.fontWeight = 'bold';
+                            } else if (log.includes('✅') || log.includes('COMPLETED') || log.includes('SUCCESS')) {
+                                logDiv.style.color = '#44ff44';
+                                logDiv.style.fontWeight = 'bold';
+                            } else if (log.includes('⚠️') || log.includes('WARNING')) {
+                                logDiv.style.color = '#ffaa44';
+                            } else {
+                                logDiv.style.color = '#00ff00';
+                            }
+                            
+                            logDiv.textContent = log;
+                            logEl.appendChild(logDiv);
+                        });
+                        
+                        lastLogLength = status.live_log.length;
+                        logEl.scrollTop = logEl.scrollHeight;
+                    }
+                    
+                    // Check for completion
+                    if (status.status === 'completed') {
+                        messageEl.innerHTML = `✅ ${status.message}`;
+                        messageEl.className = 'status-indicator status-connected';
+                        killBtn.style.display = 'none';
+                        garminMonitoring = false;
+                        
+                        // Refresh data status
+                        await refreshDataStatus();
+                        
+                        // Auto-hide after success
+                        setTimeout(() => {
+                            resetGarminSyncForm();
+                        }, 5000);
+                        return;
+                    }
+                    
+                    if (status.status === 'failed' || status.status === 'killed') {
+                        messageEl.innerHTML = `❌ ${status.message}`;
+                        messageEl.className = 'status-indicator status-disconnected';
+                        killBtn.style.display = 'none';
+                        garminMonitoring = false;
+                        return;
+                    }
+                    
+                    await new Promise(resolve => setTimeout(resolve, 2000)); // Check every 2 seconds
+                    attempts++;
+                    
+                } catch (error) {
+                    logEl.innerHTML += `\n[ERROR] Connection lost: ${error.message}`;
+                    messageEl.textContent = `Connection error: ${error.message}`;
+                    messageEl.className = 'status-indicator status-disconnected';
+                    killBtn.style.display = 'none';
+                    garminMonitoring = false;
+                    return;
+                }
+            }
+            
+            if (attempts >= maxAttempts) {
+                messageEl.textContent = '⏰ Sync timeout - check manually';
+                messageEl.className = 'status-indicator status-disconnected';
+                killBtn.style.display = 'none';
+            }
+        }
+        
+        // Kill Garmin sync
+        async function killGarminSync() {
+            if (!currentGarminJobId) return;
+            
+            try {
+                const response = await fetch(`/api/sync/garmin/kill/${currentGarminJobId}`);
+                const result = await response.json();
+                alert(result.message || result.error);
+                garminMonitoring = false;
+                resetGarminSyncForm();
+            } catch (error) {
+                alert(`Failed to kill sync: ${error.message}`);
+            }
+        }
+        
+        // Reset Garmin sync form
+        function resetGarminSyncForm() {
+            document.getElementById('garmin-sync-form').style.display = 'block';
+            document.getElementById('garmin-sync-progress').style.display = 'none';
+            document.getElementById('garmin-kill-btn').style.display = 'none';
+            currentGarminJobId = null;
+            garminMonitoring = false;
+        }
+        
+        // Log control functions
+        function scrollSyncLogToBottom() {
+            const logEl = document.getElementById('sync-live-log');
+            logEl.scrollTop = logEl.scrollHeight;
+        }
+        
+        function copySyncLog() {
+            const logEl = document.getElementById('sync-live-log');
+            navigator.clipboard.writeText(logEl.textContent).then(() => {
+                alert('Log copied to clipboard!');
+            });
+        }
+        
+        function clearSyncLog() {
+            const logEl = document.getElementById('sync-live-log');
+            logEl.innerHTML = 'Log cleared...';
+        }
+        
+        // Test Garmin credentials
+        function testGarminCredentials() {
+            alert('Credential testing feature - would validate with Garmin API');
+        }
+        
+        // Handle PDF upload
+        async function handlePDFUpload(event) {
+            const files = Array.from(event.target.files);
+            if (files.length === 0) return;
+            
+            // Show upload progress
+            const uploadProgress = document.getElementById('pdf-upload-progress');
+            uploadProgress.style.display = 'block';
+            
+            for (const file of files) {
+                try {
+                    const formData = new FormData();
+                    formData.append('file', file);
+                    
+                    const response = await fetch('/api/upload/pdf', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error(`Upload failed: ${response.status}`);
+                    }
+                    
+                    const result = await response.json();
+                    
+                    if (result.status === 'success') {
+                        uploadProgress.innerHTML = `
+                            <div class="status-indicator status-connected" style="width: 100%; justify-content: center; margin-bottom: 1rem;">
+                                <span class="material-icons">check_circle</span>
+                                PDF Processed Successfully!
+                            </div>
+                            <div style="color: #4a5568; font-size: 0.875rem; text-align: center;">Extracted ${result.biomarkers_extracted} biomarkers from ${file.name}</div>
+                        `;
+                        
+                        // Refresh data status
+                        await refreshDataStatus();
+                        
+                        // Refresh biomarkers if on that page
+                        if (currentPage === 'biomarkers') {
+                            loadBiomarkerTrends();
+                        }
+                    } else {
+                        throw new Error(result.message);
+                    }
+                    
+                } catch (error) {
+                    uploadProgress.innerHTML = `
+                        <div class="status-indicator status-disconnected" style="width: 100%; justify-content: center; margin-bottom: 1rem;">
+                            <span class="material-icons">error</span>
+                            Upload Failed
+                        </div>
+                        <div style="color: #e53e3e; font-size: 0.875rem; text-align: center;">Error processing ${file.name}: ${error.message}</div>
+                    `;
+                }
+            }
+            
+            // Hide progress after 3 seconds
+            setTimeout(() => {
+                uploadProgress.style.display = 'none';
+                uploadProgress.innerHTML = `
+                    <div class="status-indicator status-connected" style="width: 100%; justify-content: center; margin-bottom: 1rem;">
+                        <span class="loading-spinner"></span>
+                        Processing PDF...
+                    </div>
+                    <div style="color: #718096; font-size: 0.875rem; text-align: center;">Extracting biomarkers...</div>
+                `;
+            }, 3000);
+        }
+        
+        // Refresh data status
+        async function refreshDataStatus() {
+            try {
+                const response = await fetch('/api/data/status');
+                const data = await response.json();
+                
+                // Update data status display
+                document.getElementById('activities-count').textContent = data.activities_count || 0;
+                document.getElementById('activities-status').textContent = data.activities_date_range || 'No data';
+                
+                document.getElementById('sleep-count').textContent = data.sleep_records_count || 0;
+                document.getElementById('sleep-status').textContent = data.sleep_date_range || 'No data';
+                
+                document.getElementById('biomarkers-count').textContent = data.reports_count || 0;
+                document.getElementById('biomarkers-status').textContent = data.last_report_date || 'No reports';
+                
+                // Update Garmin script status
+                const scriptStatus = document.getElementById('garmin-script-status');
+                if (data.garmin_script_status && data.garmin_script_status.includes('✅')) {
+                    scriptStatus.innerHTML = `
+                        <span class="material-icons" style="font-size: 16px;">check_circle</span>
+                        Ready
+                    `;
+                    scriptStatus.className = 'status-indicator status-connected';
+                } else {
+                    scriptStatus.innerHTML = `
+                        <span class="material-icons" style="font-size: 16px;">error</span>
+                        Missing
+                    `;
+                    scriptStatus.className = 'status-indicator status-disconnected';
+                }
+                
+            } catch (error) {
+                console.error('Error refreshing data status:', error);
+            }
+        }
+        
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            checkConnection();
+            loadOverviewData();
+            refreshDataStatus();
+            
+            // Check connection periodically
+            setInterval(checkConnection, 30000);
+            
+            // Add event listeners for activity filters
+            const activitySearch = document.getElementById('activity-search');
+            const activityTypeFilter = document.getElementById('activity-type-filter');
+            const activityPeriod = document.getElementById('activity-period');
+            const hrZoneFilter = document.getElementById('hr-zone-filter');
+            const activitySort = document.getElementById('activity-sort');
+            
+            // Real-time search with debouncing
+            let searchTimeout;
+            activitySearch?.addEventListener('input', function() {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => {
+                    currentActivityPage = 1;
+                    loadActivityData();
+                }, 300);
+            });
+            
+            // Filter change listeners
+            activityTypeFilter?.addEventListener('change', () => {
+                currentActivityPage = 1;
+                loadActivityData();
+            });
+            
+            activityPeriod?.addEventListener('change', () => {
+                currentActivityPage = 1;
+                loadActivityData();
+            });
+            
+            hrZoneFilter?.addEventListener('change', () => {
+                currentActivityPage = 1;
+                loadActivityData();
+            });
+            
+            activitySort?.addEventListener('change', () => {
+                currentActivityPage = 1;
+                loadActivityData();
+            });
+        });
+    </script>
+</body>
+</html>

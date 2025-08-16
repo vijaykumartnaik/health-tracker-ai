@@ -1,0 +1,48 @@
+# FastAPI and web framework
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+python-multipart==0.0.6
+
+# Database
+sqlalchemy[asyncio]==2.0.23
+aiosqlite==0.19.0
+alembic==1.12.1
+duckdb==0.9.2
+
+# AI and ML
+httpx==0.25.2  # For Ollama API calls
+numpy==1.25.2
+pandas==2.1.4
+scikit-learn==1.3.2
+faiss-cpu==1.7.4
+
+# PDF processing
+PyMuPDF==1.23.14  # fitz
+pytesseract==0.3.10
+Pillow==10.1.0
+
+# Data processing
+pydantic[email]==2.5.0
+pydantic-settings==2.1.0
+python-dateutil==2.8.2
+
+# Background tasks
+apscheduler==3.10.4
+
+# Utilities
+python-dotenv==1.0.0
+click==8.1.7
+rich==13.7.0  # For better CLI output
+
+# Development and testing
+pytest==7.4.3
+pytest-asyncio==0.21.1
+httpx==0.25.2  # For testing async endpoints
+black==23.11.0
+isort==5.12.0
+mypy==1.7.1
+
+# Optional dependencies for enhanced features
+# Uncomment if needed:
+# opencv-python==4.8.1.78  # For advanced image processing
+# transformers==4.36.0  # For additional NLP capabilities
